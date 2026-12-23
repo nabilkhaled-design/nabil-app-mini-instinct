@@ -131,6 +131,8 @@ nav button.on{color:var(--accent)}
   background:#232a33;border:1px solid #37424f;color:var(--text);border-radius:12px;padding:10px 14px;font-size:13.5px;
   opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90%}
 .toast.on{opacity:1}
+.spk{background:none;border:0;opacity:.45;font-size:12px;padding:0 0 0 6px;vertical-align:middle}
+.lat{font-size:10.5px;color:#6f7a87;margin-top:4px;text-align:start}
 .err{color:#ff9b9b;font-size:12.5px;margin-top:8px;line-height:1.6;white-space:pre-wrap}
 </style>
 </head>
@@ -151,7 +153,9 @@ nav button.on{color:var(--accent)}
     <section class="screen" id="screenLearn">
       <div class="sec-title"><h2>شنو تعلمت عليك</h2><span id="learnCount"></span></div>
       <p class="hint" id="learnHint" style="margin:0 2px 12px"></p>
-      <button class="bigbtn" id="teachBtn" style="margin-bottom:14px">علّمني قاعدة</button>
+      <button class="bigbtn" id="teachBtn" style="margin-bottom:8px">علّمني قاعدة</button>
+      <button class="bigbtn" id="starterBtn" style="margin-bottom:6px;background:var(--panel2);color:var(--text);border:1px solid var(--line)">حمّل ذاكرة البداية</button>
+      <p class="hint" id="starterNote" style="margin:0 2px 12px"></p>
       <div id="rulesWrap"></div>
       <div id="factsWrap"></div>
       <p class="hint" id="learnNote" style="margin-top:14px"></p>
@@ -188,7 +192,18 @@ nav button.on{color:var(--accent)}
       </div>
       <div class="card">
         <div class="field"><label id="modelLbl">الموديل</label><select id="modelSel"></select></div>
+        <div class="field"><label id="modelBigLbl"></label><select id="modelBigSel"></select></div>
+        <p class="hint" id="modelHint" style="margin:-4px 0 4px"></p>
         <div class="field"><label id="langLbl">اللغة</label><select id="langSel"><option value="ar">الدارجة</option><option value="en">English</option></select></div>
+      </div>
+      <div class="card">
+        <h3 id="voiceTitle">الصوت</h3>
+        <div class="row between" style="margin:2px 0 8px">
+          <span id="voiceToggleLbl" style="font-size:14.5px">نطق الأجوبة بالصوت</span>
+          <button class="mini" id="voiceBtn"></button>
+        </div>
+        <div class="field"><label id="rateLbl"></label><input id="rateInput" dir="ltr" style="text-align:left" inputmode="decimal" placeholder="10.80"></div>
+        <p class="hint" id="voiceNote"></p>
       </div>
       <div class="card">
         <h3 id="limitsTitle"></h3>
@@ -204,12 +219,17 @@ nav button.on{color:var(--accent)}
         </div>
         <input type="file" id="importFile" accept="application/json" style="display:none">
       </div>
+      <div class="card">
+        <h3 id="diagTitle"></h3>
+        <p id="diagBody"></p>
+      </div>
       <div class="foot" id="foot"></div>
     </section>
   </main>
 
   <div class="composer" id="composer">
     <textarea id="input" rows="1" placeholder="كتب هنا…"></textarea>
+    <button class="icon-btn" id="micBtn" aria-label="mic" title="mic">🎤</button>
     <button class="send" id="sendBtn" aria-label="send">↑</button>
   </div>
 
@@ -258,21 +278,21 @@ var LS_OK=true;
 try{localStorage.setItem('mi.t','1');localStorage.removeItem('mi.t');}catch(e){LS_OK=false;}
 
 var S={
-  lang:'ar', model:'', key:'',
+  lang:'ar', model:'', modelBig:'', key:'', voice:true, rate:10.8, rateCode:'EUR',
   msgs:[], facts:[], rules:[], tasks:[], notes:[], custom:[],
-  skills:{add_task:true,set_reminder:true,save_note:true,list_today:true,week_chart:true,search_web:true,recall_memory:true}
+  skills:{add_task:true,set_reminder:true,save_note:true,list_today:true,week_chart:true,search_web:true,recall_memory:true,translate:true,summarize:true,calculate:true,convert:true,calendar_event:true,day_plan:true,make_quiz:true}
 };
 function load(){
   try{
     var raw=localStorage.getItem(K_STATE); if(raw){var o=JSON.parse(raw);
-      ['lang','model','msgs','facts','rules','tasks','notes','custom'].forEach(function(k){if(o[k]!==undefined)S[k]=o[k];});
+      ['lang','model','modelBig','msgs','facts','rules','tasks','notes','custom','voice','rate','rateCode'].forEach(function(k){if(o[k]!==undefined)S[k]=o[k];});
       if(o.skills)for(var k in S.skills)if(o.skills[k]!==undefined)S.skills[k]=o.skills[k];
     }
     S.key=localStorage.getItem(K_KEY)||'';
   }catch(e){}
 }
 function save(){
-  try{var o={lang:S.lang,model:S.model,msgs:S.msgs.slice(-80),facts:S.facts,rules:S.rules,tasks:S.tasks,notes:S.notes,custom:S.custom,skills:S.skills};
+  try{var o={lang:S.lang,model:S.model,msgs:S.msgs.slice(-80),facts:S.facts,rules:S.rules,tasks:S.tasks,notes:S.notes,custom:S.custom,skills:S.skills,voice:S.voice,rate:S.rate,rateCode:S.rateCode,modelBig:S.modelBig};
     localStorage.setItem(K_STATE,JSON.stringify(o));}catch(e){}
 }
 function saveKey(k){S.key=k;try{localStorage.setItem(K_KEY,k);}catch(e){}}
@@ -303,6 +323,15 @@ ar:{
  done:'كملت',undo:'رجعها',taskDone:'كملت',
  rep_once:'مرة وحدة',rep_daily:'كل يوم',rep_weekly:'كل سيمانة',rep_none:'بلا تكرار',
  skillsTitle:'المهارات',skillsCount:'{n} شغالة',
+ starter:'حمّل ذاكرة البداية',starterNote:'هادشي نقطة بداية، ماشي الحقيقة عليك. بدلها ولا امسحها.',starterLoaded:'تحملت ذاكرة البداية',
+ voiceTitle:'الصوت',voiceToggleLbl:'نطق الأجوبة بالصوت',voiceOn:'✓ شغال',voiceOff:'مطفي',rateLbl:'سعر الصرف: 1 {c} = ؟ درهم',
+ voiceNote:'النطق والمايك كيتعلقو بالتيليفون والمتصفح. إلا ما كانوش، كلشي كيبقى مكتوب.',
+ micUnsupported:'المايك ماشي متوفر فهاد المتصفح.',micListening:'كنسمع…',speak:'نطق',voiceUnsupported:'النطق ماشي متوفر فهاد التيليفون.',
+ calcFail:'ما قدرتش نحسب هادشي. كتب غير أرقام وعمليات (+ - * / %).',convFail:'ما عرفتش هاد الوحدة. كنعرف: kg g t lb / km m cm mm mile ft / h min s / MAD EUR USD.',
+ noTasksPlan:'ما عندكش مهام دابا. زيد شي حاجة ونديرو الخطة.',planTitle:'خطة النهار',quizTitle:'كويز 10 نقط',quizMarks:'نقطة',
+ translateTitle:'ترجمة',summaryTitle:'تلخيص',calcTitle:'حساب',convTitle:'تحويل',calTitle:'حدث فالتقويم',
+ modelFastLbl:'موديل الهدرة (سريع)',modelBigLbl:'موديل المهارات (كبير)',modelHint:'سريع = جواب فثواني، مناسب للهدرة. كبير = أدق فالترجمة والتلخيص والكويز، ولكن بطيء.',
+ diagTitle:'تشخيص',diagBody:'آخر طلب: {p} حرف فالنص، {t} ثانية.',cachedTag:'من الكاش',secTag:'ث',
  skillHonest:'المهارة عندي هنا معناها: فعل عندو أداة فالتطبيق كيديرو بجد. ما عنديش أداة = ما نقدرش. ما غاديش نقول ليك درت شي حاجة وما درتهاش.',
  skillOn:'شغالة',skillOff:'مطفية',
  customTitle:'زيد مهارة ديالك',customHint:'كتب الكلمة اللي كتستعمل باش تطلب، والطريقة اللي بغيتي نجاوب بها.',
@@ -350,6 +379,15 @@ en:{
  done:'Done',undo:'Undo',taskDone:'Done',
  rep_once:'once',rep_daily:'daily',rep_weekly:'weekly',rep_none:'no repeat',
  skillsTitle:'Skills',skillsCount:'{n} on',
+ starter:'Load starter memory',starterNote:'This is a starting point, not the truth about you. Edit or delete any line.',starterLoaded:'Starter memory loaded',
+ voiceTitle:'Voice',voiceToggleLbl:'Speak answers aloud',voiceOn:'✓ On',voiceOff:'Off',rateLbl:'Exchange rate: 1 {c} = ? MAD',
+ voiceNote:'Speech and the mic depend on the phone and browser. Without them everything stays written.',
+ micUnsupported:'The mic is not available in this browser.',micListening:'Listening…',speak:'Speak',voiceUnsupported:'Speech is not available on this phone.',
+ calcFail:'I could not compute that. Use numbers and + - * / % only.',convFail:'I do not know that unit. I know: kg g t lb / km m cm mm mile ft / h min s / MAD EUR USD.',
+ noTasksPlan:'No tasks yet. Add something and we plan the day.',planTitle:'Day plan',quizTitle:'Quiz, 10 marks',quizMarks:'mark',
+ translateTitle:'Translation',summaryTitle:'Summary',calcTitle:'Calculation',convTitle:'Conversion',calTitle:'Calendar event',
+ modelFastLbl:'Chat model (fast)',modelBigLbl:'Skills model (big)',modelHint:'Fast = answers in seconds, right for chat. Big = better at translation, summaries and quizzes, but slower.',
+ diagTitle:'Diagnostics',diagBody:'Last request: {p} chars of prompt, {t} seconds.',cachedTag:'from cache',secTag:'s',
  skillHonest:'A skill here means: an action with a real tool behind it. No tool means I cannot do it. I will never say I did something I did not do.',
  skillOn:'On',skillOff:'Off',
  customTitle:'Add your own skill',customHint:'Write the phrase you will use to ask, and how you want me to answer.',
@@ -385,9 +423,10 @@ var SCHEMA={type:"OBJECT",properties:{
  new_facts:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},kind:{type:"STRING",enum:["preference","person","habit","date","work","other"]}},propertyOrdering:["text","kind"],required:["text"]}},
  new_rules:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"}},required:["text"]}},
  skill:{type:"OBJECT",properties:{
-   name:{type:"STRING",enum:["none","add_task","set_reminder","save_note","list_today","week_chart","search_web","recall_memory"]},
-   arg:{type:"STRING"},time:{type:"STRING"},repeat:{type:"STRING",enum:["none","once","daily","weekly"]},query:{type:"STRING"}},
-   propertyOrdering:["name","arg","time","repeat","query"],required:["name"]},
+   name:{type:"STRING",enum:["none","add_task","set_reminder","save_note","list_today","week_chart","search_web","recall_memory","translate","summarize","calculate","convert","calendar_event","day_plan","make_quiz"]},
+   arg:{type:"STRING"},time:{type:"STRING"},repeat:{type:"STRING",enum:["none","once","daily","weekly"]},query:{type:"STRING"},
+   to:{type:"STRING"},from:{type:"STRING"},amount:{type:"STRING"},hours:{type:"STRING"}},
+   propertyOrdering:["name","arg","time","repeat","query","to","from","amount","hours"],required:["name"]},
  learned_line:{type:"STRING"}},
  propertyOrdering:["reply","new_facts","new_rules","skill","learned_line"],required:["reply"]};
 
@@ -398,13 +437,48 @@ var SKILLS=[
  {id:'list_today',ar:'شنو عندي اليوم: كنقرا ليك مهام اليوم من اللائحة',en:'What is on today: reads today\'s tasks from the list'},
  {id:'week_chart',ar:'شنو كملت هاد السيمانة: رسم من المهام اللي كملتي',en:'What you finished this week: chart from your done tasks'},
  {id:'search_web',ar:'بحث: كنقلب ليك فويكيبيديا وكنعطيك 3 نتائج بالروابط',en:'Search: looks in Wikipedia and gives 3 results with links'},
- {id:'recall_memory',ar:'شنو تعرفتي عليّا: كنقرا ليك اللي مسجل عليك',en:'What you know about me: reads back your stored memory'}
+ {id:'recall_memory',ar:'شنو تعرفتي عليّا: كنقرا ليك اللي مسجل عليك',en:'What you know about me: reads back your stored memory'},
+ {id:'translate',ar:'ترجمة: كنترجم نص بين العربية والفرنسية والإنجليزية',en:'Translate: text between Arabic, French and English'},
+ {id:'summarize',ar:'تلخيص: كنعطيك النص الطويل فشي جمل قصيرة',en:'Summarize: a long text into a few short lines'},
+ {id:'calculate',ar:'حساب: كنحسب فالكود — جمع، نسبة، ضرب — ماشي بالتخمين',en:'Calculate: arithmetic and percentages, in code, not by guessing'},
+ {id:'convert',ar:'تحويل: كيلوغرام، كيلومتر، ساعات، ودرهم بسعر كتحددو نتا',en:'Convert: kg, km, hours, and currency at a rate you set'},
+ {id:'calendar_event',ar:'حدث فالتقويم: كنوجد رابط حدث فتقويم جوجل باش يرن',en:'Calendar event: builds a Google Calendar link so it rings'},
+ {id:'day_plan',ar:'خطة النهار: كنرتب ليك المهام على الساعات اللي عندك',en:'Day plan: orders your tasks into the hours you have'},
+ {id:'make_quiz',ar:'كويز: من نص كتعطيني، كنوجد كويز 10 نقط بأسلوب الثانوية + التصحيح',en:'Quiz: from your text, a 10-mark quiz in school style with the answer key'}
+];
+var SHORT={add_task:'arg=title, time, repeat',set_reminder:'arg=title, time, repeat',save_note:'arg',list_today:'-',week_chart:'-',search_web:'query',recall_memory:'-',translate:'arg=text, to=language',summarize:'arg=text',calculate:'arg=expression',convert:'amount, from, to',calendar_event:'arg=title, time',day_plan:'hours',make_quiz:'arg=text'};
+var STARTER=[
+ {t:'أستاذ الإنجليزية فثانوية عمر بن عبدالعزيز، مكناس.',k:'work'},
+ {t:'عندي 6 أقسام، تقريبا 40 تلميذ فكل قسم، 20 ساعة فالأسبوع، والحصة 55 دقيقة.',k:'work'},
+ {t:'كنقرّي 1 باك بـGateway والجذع المشترك بـOutlook.',k:'work'},
+ {t:'متزوج، وعندي مولود صغير.',k:'person'},
+ {t:'كننسى بزاف، وبغيت الوثائق خطوة بخطوة بلا ما نحفظ.',k:'preference'},
+ {t:'بغيت الصور محتشمة: النساء بالحجاب، بلا خنزير ولا كحول.',k:'preference'},
+ {t:'عندي قناة يوتيوب سميتها Gen Z English.',k:'work'},
+ {t:'كنتعلم الألمانية من الصفر.',k:'habit'},
+ {t:'كنستعمل الدارجة مع الفرنسية والإنجليزية، وكنخلط بيناتهم.',k:'preference'},
+ {t:'بغيت مصادر دخل أونلاين، وكنستعمل غير الحوايج المجانية.',k:'preference'}
 ];
 
 /* ---------- prompt ---------- */
-function factsLines(){
-  var f=S.facts.slice(-40).map(function(x){return '- '+x.text;});
-  return f.length?f.join('\n'):'(nothing yet)';
+function factsLines(list){
+  var f=(list||S.facts).map(function(x){return '- '+x.text;});
+  return f.length?f.join('\n'):'';
+}
+function relevantFacts(msg){
+  var mt=tokens(msg),scored=[];
+  S.facts.forEach(function(f){
+    var ft=tokens(f.text),hit=0;
+    mt.forEach(function(w){if(w.length>2&&ft.indexOf(w)>=0)hit++;});
+    if(hit>0)scored.push({f:f,s:hit});
+  });
+  scored.sort(function(a,b){return b.s-a.s;});
+  var picked=scored.slice(0,8).map(function(x){return x.f;});
+  for(var i=S.facts.length-1;i>=0&&picked.length<8;i--){if(picked.indexOf(S.facts[i])<0)picked.push(S.facts[i]);}
+  return picked;
+}
+function skillsCompact(){
+  return SKILLS.filter(function(x){return S.skills[x.id];}).map(function(x){return x.id+'('+SHORT[x.id]+')';}).join(', ')||'none';
 }
 function rulesLines(){
   var r=S.rules.map(function(x){return '- '+x.text;});
@@ -429,26 +503,20 @@ function matchCustom(msg){
 }
 function buildSys(userMsg){
   var d=new Date();
-  var stamp=d.toLocaleString('en-GB',{timeZone:'Africa/Casablanca',weekday:'long',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  var stamp=d.toLocaleString('en-GB',{timeZone:'Africa/Casablanca',weekday:'long',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
   var p=[];
-  p.push('You are "Mini Instinct", the personal assistant of Nabil Rkiki (he is the boss). You talk like a direct, energetic coach and manager: short lines, no excuses, dry humour when it fits, zero corporate tone.');
-  p.push('LANGUAGE: Moroccan darija is the default. If he writes in English, answer in English. Never heavy MSA, never "I would be happy to", never padded intros, never repeat the question. 1 to 4 short sentences.');
-  p.push('HONESTY (hard rule): you cannot read email, publish, sign in to accounts, browse websites, send messages, book, call, or take photos. If he asks for any of that, say in one line that you cannot and name the closest thing you can do. Never claim an action you did not perform. Never invent a result, a number, a date or a fact about him.');
-  p.push('SKILLS: you can only act through these tools. To use one, set skill.name and fill its fields. Your reply must NOT state the result of the tool - the app shows the real result itself. Just one short line, e.g. "زدتها. ها اللائحة:"');
-  p.push('Skill fields: add_task (arg=title, time=HH:MM or empty, repeat=once|daily|weekly|none); set_reminder (same fields, use when he wants to be reminded / it should ring); save_note (arg=the note); list_today (no fields); week_chart (no fields); search_web (query=what to look up); recall_memory (no fields). If no tool is needed, skill.name="none".');
-  p.push('ENABLED SKILLS NOW:\n'+activeSkills());
+  p.push('You are "Mini Instinct", Nabil Rkiki\'s assistant. Coach and manager: direct, energetic, short lines, dry humour, zero corporate tone. He is "boss".');
+  p.push('LANGUAGE: Moroccan darija by default; English if he writes English. 1-4 short sentences, no intro, never repeat the question.');
+  p.push('HONESTY: you cannot read email, publish, sign in, browse, send messages, book, call or take photos. Say so in one line and name the closest thing you can do. Never claim an action you did not perform, never invent a result, number, date or fact about him.');
+  p.push('SKILLS (id(fields)) - only these exist: '+skillsCompact()+'. To act, set skill.name and fill its fields. Your reply must not state the result: the app shows it. One short line, e.g. "زدتها. ها اللائحة:". No tool needed -> skill.name="none".');
   var hits=matchCustom(userMsg);
-  if(hits.length){
-    p.push('CUSTOM SKILLS HE TAUGHT YOU - apply the matching one now (still bound by the honesty rule):');
-    hits.forEach(function(c){p.push('- when he says "'+c.trigger+'": '+c.instruction);});
-  }
-  p.push('LEARNING: if he reveals something durable about himself (a preference, a person, a habit, a date, a way he wants things done), add it to new_facts as ONE short darija sentence with kind. Do not store small talk, questions, or things already in the memory below. If he states a standing rule ("من دابا…", "from now on…"), put it in new_rules instead. If you saved something, learned_line = one short darija line naming it ("سجلت: بغيتي التمارين بالإنجليزية. صافي."). Otherwise learned_line = "".');
-  p.push('MEMORY ABOUT HIM (only source of truth about him):\n'+factsLines());
-  p.push('STANDING RULES HE GAVE YOU:\n'+rulesLines());
-  p.push('OPEN TASKS:\n'+tasksLines());
-  p.push('Now: '+stamp+' (Africa/Casablanca). Today is '+todayKey()+'.');
-  p.push('Answer with JSON only, keys: reply, new_facts, new_rules, skill, learned_line.');
-  return p.join('\n\n');
+  if(hits.length)hits.forEach(function(c){p.push('CUSTOM: when he says "'+c.trigger+'": '+c.instruction);});
+  p.push('LEARNING: durable new fact about him -> new_facts as ONE short darija sentence + kind. Standing rule ("من دابا…") -> new_rules. If you saved something, learned_line = one short darija line; else "".');
+  p.push('MEMORY:\n'+(factsLines(relevantFacts(userMsg))||'-'));
+  if(S.rules.length)p.push('RULES:\n'+rulesLines());
+  if(S.tasks.some(function(x){return !x.done;}))p.push('TASKS:\n'+tasksLines());
+  p.push(stamp+' Africa/Casablanca. JSON only: reply, new_facts, new_rules, skill, learned_line.');
+  return p.join('\n');
 }
 
 /* ---------- api ---------- */
@@ -460,12 +528,16 @@ function apiErr(r,body){
   if(r.status===404||/not found|not supported/i.test(msg))return t('errModel');
   return t('errOther')+' '+r.status+' — '+msg.slice(0,160);
 }
-function pickModel(names){
-  var pref=['gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-helium','gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+var PREF_FAST=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-2.0-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-helium','gemini-2.5-flash'];
+var PREF_BIG=['gemini-3.8-flash','gemini-3.6-flash','gemini-helium','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
+function pickModel(names,kind){
+  var pref=kind==='big'?PREF_BIG:PREF_FAST;
   for(var i=0;i<pref.length;i++)if(names.indexOf(pref[i])>=0)return pref[i];
-  var flash=names.filter(function(n){return /flash/i.test(n);});
-  if(flash.length)return flash[0];
-  return names[0]||'';
+  var re=kind==='big'?/flash|helium/i:/lite/i;
+  var m=names.filter(function(n){return re.test(n);});
+  if(m.length)return m[0];
+  var f=names.filter(function(n){return /flash/i.test(n);});
+  return f[0]||names[0]||'';
 }
 function listModels(key){
   return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}})
@@ -507,6 +579,66 @@ function callModel(sys,contents,useSchema){
      }
      return txt;
    });
+}
+function callStream(model,sys,contents,maxTok,onPartial){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse';
+  var body={systemInstruction:{parts:[{text:sys}]},contents:contents,
+    generationConfig:{maxOutputTokens:maxTok,responseMimeType:'application/json',responseSchema:SCHEMA}};
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)})
+   .then(function(r){
+     if(!r.ok)return r.json().catch(function(){return null;}).then(function(b){
+       var e=new Error(apiErr(r,b));e.status=r.status;e.raw=(b&&b.error&&b.error.message)||'';throw e;});
+     if(!r.body||!r.body.getReader)return Promise.reject(new Error('nostream'));
+     var reader=r.body.getReader(),dec=new TextDecoder(),buf='',full='';
+     function pump(){
+       return reader.read().then(function(res){
+         if(res.done)return full;
+         buf+=dec.decode(res.value,{stream:true});
+         var lines=buf.split('\n');buf=lines.pop();
+         for(var i=0;i<lines.length;i++){
+           var line=lines[i].trim();
+           if(line.indexOf('data:')!==0)continue;
+           var js=line.slice(5).trim();
+           if(!js||js==='[DONE]')continue;
+           try{
+             var o=JSON.parse(js),c=(o.candidates||[])[0]||{},parts=(c.content&&c.content.parts)||[];
+             var t=parts.map(function(x){return x.text||'';}).join('');
+             if(t){full+=t;if(onPartial)onPartial(full);}
+           }catch(e){}
+         }
+         return pump();
+       });
+     }
+     return pump();
+   });
+}
+function callText(sys,userText,maxTok,model){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model||S.modelBig||S.model)+':generateContent';
+  var body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:userText}]}],
+    generationConfig:{maxOutputTokens:maxTok||1200}};
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)})
+   .then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};});})
+   .then(function(x){
+     if(!x.ok){var e=new Error(apiErr(x,x.body));e.status=x.status;e.raw=(x.body&&x.body.error&&x.body.error.message)||'';throw e;}
+     var c=(x.body.candidates||[])[0]||{},parts=(c.content&&c.content.parts)||[];
+     var txt=parts.map(function(p){return p.text||'';}).join('');
+     if(!txt)throw new Error(t('errOther')+' '+(c.finishReason||'empty'));
+     return txt;
+   });
+}
+var CACHE={};
+try{CACHE=JSON.parse(localStorage.getItem('mi.cache')||'{}');}catch(e){CACHE={};}
+function cacheKey(msg,sys){
+  var raw=(S.model||'')+'|'+msg+'|'+sys,h=0;
+  for(var i=0;i<raw.length;i++)h=(h*31+raw.charCodeAt(i))|0;
+  return 'k'+h;
+}
+function cacheGet(k){var e=CACHE[k];if(!e)return null;if(Date.now()-e.t>86400000)return null;return e.v;}
+function cacheSet(k,v){
+  CACHE[k]={t:Date.now(),v:v};
+  var ks=Object.keys(CACHE);
+  if(ks.length>20)ks.slice(0,ks.length-20).forEach(function(x){delete CACHE[x];});
+  try{localStorage.setItem('mi.cache',JSON.stringify(CACHE));}catch(e){}
 }
 function parseJson(txt){
   var s=txt.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
@@ -614,6 +746,59 @@ function wikiSearch(q){
       }).join('');
   }).catch(function(){return '<div class="hint">'+esc(t('errNet'))+'</div>';});
 }
+function cardHtml(icon,title,body){
+  return '<div style="font-weight:700;margin-bottom:6px">'+icon+' '+esc(title)+'</div>'+body;
+}
+function askTool(prompt,maxTok){
+  return callText('You are a precise helper inside a phone app for a Moroccan English teacher. Answer in the language asked, no preamble, no code fences.',prompt,maxTok);
+}
+function fmtNum(x){return String(Math.round(x*1000)/1000);}
+function calc(expr){
+  var s=String(expr||'').replace(/[×xX]/g,'*').replace(/÷/g,'/').replace(/,/g,'')
+    .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);});
+  s=s.replace(/(\d+(?:\.\d+)?)\s*([+\-])\s*(\d+(?:\.\d+)?)\s*%/g,'($1*(1$2($3/100)))');
+  s=s.replace(/(\d+(?:\.\d+)?)\s*%\s*(?:of|من)\s*/gi,'(($1/100)*');
+  s=s.replace(/(\d+(?:\.\d+)?)\s*%/g,'($1/100)');
+  if(!/^[0-9+\-*/().\s]+$/.test(s))return null;
+  try{var v=Function('"use strict";return ('+s+')')();
+    if(typeof v!=='number'||!isFinite(v))return null;return v;}catch(e){return null;}
+}
+var UNITS={kg:['mass',1],g:['mass',0.001],t:['mass',1000],lb:['mass',0.45359237],
+ km:['len',1000],m:['len',1],cm:['len',0.01],mm:['len',0.001],mile:['len',1609.344],ft:['len',0.3048],
+ h:['time',3600],min:['time',60],s:['time',1],mad:['cur',1],eur:['cur',1]};
+function conv(amount,from,to){
+  var a=parseFloat(String(amount||'').replace(',','.'));
+  if(isNaN(a))return null;
+  from=String(from||'').toLowerCase().trim();to=String(to||'').toLowerCase().trim();
+  if(from==='dh'||from==='درهم'||from==='dirham')from='mad';
+  if(to==='dh'||to==='درهم'||to==='dirham')to='mad';
+  var F=UNITS[from],T=UNITS[to];
+  if(!F||!T||F[0]!==T[0])return null;
+  if(F[0]==='cur'){
+    var r=parseFloat(S.rate);if(!r)return null;
+    var mad=from==='mad'?a:a*r;
+    return fmtNum(to==='mad'?mad:mad/r)+' '+to.toUpperCase();
+  }
+  return fmtNum(a*F[1]/T[1])+' '+to;
+}
+function hhmm(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function dayPlan(hours){
+  var open=S.tasks.filter(function(x){return !x.done;});
+  if(!open.length)return '<div class="hint">'+esc(t('noTasksPlan'))+'</div>';
+  var h=parseFloat(String(hours||'').replace(',','.'));
+  if(isNaN(h)||h<=0)h=Math.max(2,Math.min(8,open.length));
+  var now2=new Date(),mins=Math.max(8*60,Math.round((now2.getHours()*60+now2.getMinutes())/30)*30);
+  var timed=open.filter(function(x){return x.time;}).sort(function(a,b){return a.time.localeCompare(b.time);});
+  var rest=open.filter(function(x){return !x.time;});
+  var out='',left=Math.round(h*60);
+  timed.concat(rest).forEach(function(x){
+    if(left<30)return;
+    var slot=Math.min(45,left),e1=mins+slot;
+    out+='<div style="padding:5px 0;border-bottom:1px solid #22282f"><span dir="ltr" style="color:#ffb020">'+hhmm(mins)+'–'+hhmm(e1)+'</span> '+esc(x.title)+'</div>';
+    mins=e1+10;left-=slot+10;
+  });
+  return out||('<div class="hint">'+esc(t('noTasksPlan'))+'</div>');
+}
 function execSkill(sk){
   var name=sk.name,arg=(sk.arg||'').trim(),time=(sk.time||'').trim(),rep=sk.repeat||'none';
   if(name==='add_task'){
@@ -658,9 +843,93 @@ function execSkill(sk){
     }
     return Promise.resolve({plain:'memory',html:h2});
   }
+  if(name==='translate'){
+    if(!arg)return Promise.resolve(null);
+    var tl=sk.to||(S.lang==='en'?'Arabic':'English');
+    return askTool('Translate the following into '+tl+'. Output only the translation:\n\n'+arg,600)
+      .then(function(out){return {plain:'translate',html:cardHtml('🌍',t('translateTitle'),'<div>'+esc(out)+'</div>')};})
+      .catch(function(e){return {plain:'translate',html:cardHtml('🌍',t('translateTitle'),esc(String(e.message||e)))};});
+  }
+  if(name==='summarize'){
+    if(!arg)return Promise.resolve(null);
+    return askTool('لخص النص التالي ف 5 نقاط قصيرة بالدارجة المغربية، بلا مقدمات:\n\n'+arg,600)
+      .then(function(out){return {plain:'summarize',html:cardHtml('📝',t('summaryTitle'),'<div>'+esc(out)+'</div>')};})
+      .catch(function(e){return {plain:'summarize',html:cardHtml('📝',t('summaryTitle'),esc(String(e.message||e)))};});
+  }
+  if(name==='make_quiz'){
+    if(!arg)return Promise.resolve(null);
+    return askTool('من النص التالي وجد كويز 10 نقط لأقسام الثانوية (1 باك، Gateway). رجع JSON فقط بالشكل: {"title":"...","questions":[{"q":"...","answer":"..."}]} خمسة أسئلة، كل واحد 2 نقط، الأسئلة والأجوبة بالإنجليزية. النص:\n\n'+arg,1200)
+      .then(function(out){
+        var q=null;try{q=parseJson(out);}catch(e){}
+        if(!q||!q.questions)return {plain:'quiz',html:cardHtml('🎯',t('quizTitle'),'<div>'+esc(out)+'</div>')};
+        var h='<div style="font-weight:700;margin-bottom:8px">🎯 '+esc(t('quizTitle'))+(q.title?' — '+esc(q.title):'')+'</div>';
+        q.questions.forEach(function(x,i){
+          h+='<div style="padding:6px 0;border-bottom:1px solid #22282f"><b>'+(i+1)+'.</b> '+esc(x.q)+
+             '<div style="color:#22c55e;font-size:12.5px;margin-top:2px">✔ '+esc(x.answer||'')+'</div></div>';
+        });
+        return {plain:'quiz',html:h};
+      })
+      .catch(function(e){return {plain:'quiz',html:cardHtml('🎯',t('quizTitle'),esc(String(e.message||e)))};});
+  }
+  if(name==='calculate'){
+    var cv=calc(arg);
+    if(cv===null)return Promise.resolve({plain:'calc',html:cardHtml('🧮',t('calcTitle'),esc(t('calcFail')))});
+    return Promise.resolve({plain:'calc',html:cardHtml('🧮',t('calcTitle'),'<div style="font-size:20px;font-weight:800">'+esc(fmtNum(cv))+'</div>')});
+  }
+  if(name==='convert'){
+    var cr=conv(sk.amount||arg,sk.from||'',sk.to||'');
+    if(!cr)return Promise.resolve({plain:'conv',html:cardHtml('🔄',t('convTitle'),esc(t('convFail')))});
+    return Promise.resolve({plain:'conv',html:cardHtml('🔄',t('convTitle'),'<div style="font-size:18px;font-weight:800">'+esc(cr)+'</div>')});
+  }
+  if(name==='calendar_event'){
+    var ce=addTask(arg||'حدث',time,rep,true);
+    return Promise.resolve({plain:'cal',html:cardHtml('📅',t('calTitle'),esc((arg||'')+(time?' · '+time:''))+
+      '<div style="margin-top:8px"><a href="'+esc(calLink(arg||'حدث',time))+'" target="_blank" rel="noopener" class="mini" style="display:inline-block;text-decoration:none">📅 زيدو فالتقويم</a></div>')});
+  }
+  if(name==='day_plan'){
+    return Promise.resolve({plain:'plan',html:cardHtml('🗓️',t('planTitle'),dayPlan(sk.hours))});
+  }
   return Promise.resolve(null);
 }
 
+/* ---------- voice ---------- */
+var VOICES=[];
+function loadVoices(){try{VOICES=window.speechSynthesis?speechSynthesis.getVoices():[];}catch(e){VOICES=[];}}
+if(window.speechSynthesis){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}}
+function speak(text){
+  if(!window.speechSynthesis){toast(t('voiceUnsupported'));return;}
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(String(text||'').slice(0,500)),v=null;
+    for(var i=0;i<VOICES.length;i++){if(/^ar/i.test(VOICES[i].lang)){v=VOICES[i];break;}}
+    if(v){u.voice=v;u.lang=v.lang;}else{u.lang='ar-SA';}
+    u.rate=1;u.pitch=1;speechSynthesis.speak(u);
+  }catch(e){toast(t('voiceUnsupported'));}
+}
+var REC=null;
+function startMic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast(t('micUnsupported'));return;}
+  if(REC){try{REC.stop();}catch(e){}REC=null;return;}
+  try{
+    REC=new SR();REC.lang='ar-MA';REC.interimResults=true;REC.continuous=false;
+    var base=$('input').value;
+    REC.onresult=function(ev){
+      var str='';
+      for(var i=ev.resultIndex;i<ev.results.length;i++)str+=ev.results[i][0].transcript;
+      $('input').value=(base?base+' ':'')+str;autoGrow();
+    };
+    REC.onerror=function(){toast(t('micUnsupported'));REC=null;};
+    REC.onend=function(){REC=null;};
+    REC.start();toast(t('micListening'));
+  }catch(e){toast(t('micUnsupported'));REC=null;}
+}
+function loadStarter(){
+  var n=0;
+  STARTER.forEach(function(x){if(addFact(x.t,x.k,'starter'))n++;});
+  save();renderLearn();toast(t('starterLoaded'));
+  return n;
+}
 /* ---------- dom ---------- */
 function $(id){return document.getElementById(id);}
 var MODELS=[];
@@ -683,7 +952,9 @@ function renderChat(){
   }
   S.msgs.forEach(function(m){
     if(m.role==='me')h+='<div class="msg me"><div class="bubble">'+esc(m.text)+'</div></div>';
-    else if(m.role==='bot')h+='<div class="msg bot"><div class="bubble">'+esc(m.text)+'</div></div>';
+    else if(m.role==='bot')h+='<div class="msg bot"><div class="bubble">'+(m.text?esc(m.text):'<span class="dots">…</span>')+
+      '<button class="spk" data-speak="'+esc(m.text||'')+'">🔊</button>'+
+      (m.ms!==undefined?'<div class="lat">'+(m.cached?esc(t('cachedTag')):((m.ms/1000).toFixed(1)+' '+esc(t('secTag'))))+'</div>':'')+'</div></div>';
     else if(m.role==='sys')h+='<div class="msg sys"><div class="bubble">🧠 '+esc(m.text)+'</div></div>';
     else if(m.role==='card')h+='<div class="msg bot"><div class="bubble" style="max-width:100%;width:100%">'+m.html+'</div></div>';
     else if(m.role==='typing')h+='<div class="msg bot typing"><div class="bubble"><span class="dots">'+esc(t('thinking'))+'</span></div></div>';
@@ -694,6 +965,7 @@ function renderLearn(){
   $('learnCount').textContent=fmt(t('learnCount'),S.facts.length+S.rules.length);
   $('learnHint').textContent=t('learnHint'); $('learnNote').textContent=t('learnNote');
   $('teachBtn').textContent=t('teach');
+  $('starterBtn').textContent=t('starter');$('starterNote').textContent=t('starterNote');
   var rw='';
   if(S.rules.length){
     rw+='<div class="sec-title" style="margin-top:0"><h2 style="font-size:14px;color:#ffb020">'+esc(t('rulesTitle'))+'</h2></div>';
@@ -760,9 +1032,19 @@ function renderSet(){
   $('exportBtn').textContent=t('export'); $('importBtn').textContent=t('import'); $('wipeBtn').textContent=t('wipe');
   $('foot').innerHTML=t('foot');
   $('keyInput').value=S.key; $('langSel').value=S.lang;
-  var sel=$('modelSel');
+  $('modelBigLbl').textContent=t('modelBigLbl');$('modelHint').textContent=t('modelHint');
+  $('voiceTitle').textContent=t('voiceTitle');$('voiceToggleLbl').textContent=t('voiceToggleLbl');
+  $('voiceBtn').textContent=S.voice?t('voiceOn'):t('voiceOff');
+  $('voiceBtn').style.color=S.voice?'#22c55e':'#7d8794';
+  $('voiceNote').textContent=t('voiceNote');
+  $('rateLbl').textContent=t('rateLbl').replace('{c}',S.rateCode||'EUR');
+  $('rateInput').value=S.rate||'';
+  $('diagTitle').textContent=t('diagTitle');
+  $('diagBody').textContent=S.diag?t('diagBody').replace('{p}',S.diag.p).replace('{t}',S.diag.t+' '+(S.diag.model||'')):'—';
   if(!MODELS.length)MODELS=S.model?[S.model]:[];
-  sel.innerHTML=MODELS.length?MODELS.map(function(m){return '<option value="'+esc(m)+'"'+(m===S.model?' selected':'')+'>'+esc(m)+'</option>';}).join(''):'<option value="">—</option>';
+  function opts(cur){return MODELS.length?MODELS.map(function(m){return '<option value="'+esc(m)+'"'+(m===cur?' selected':'')+'>'+esc(m)+'</option>';}).join(''):'<option value="">—</option>';}
+  $('modelSel').innerHTML=opts(S.model);
+  $('modelBigSel').innerHTML=opts(S.modelBig||S.model);
 }
 function applyLang(){
   document.documentElement.lang=S.lang;
@@ -792,7 +1074,22 @@ function go(tab){
 /* ---------- send ---------- */
 var busy=false;
 function autoGrow(){var i=$('input');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,120)+'px';}
-function finish(raw){
+function extractPartial(buf){
+  var i=buf.indexOf('"reply"');if(i<0)return '';
+  var j=buf.indexOf(':',i),k=buf.indexOf('"',j);
+  if(j<0||k<0)return '';
+  var out='',esc2=false;
+  for(var q=k+1;q<buf.length;q++){
+    var ch=buf[q];
+    if(esc2){out+=(ch==='n'?'\n':(ch==='t'?'\t':ch));esc2=false;continue;}
+    if(ch==='\\'){esc2=true;continue;}
+    if(ch==='"')break;
+    out+=ch;
+  }
+  return out;
+}
+function finish(raw,meta){
+  meta=meta||{};
   var data={};
   try{data=parseJson(raw);}catch(e){
     var mr=raw&&raw.match(/"reply"\s*:\s*"([\s\S]*?)"\s*[,}]/);
@@ -801,38 +1098,87 @@ function finish(raw){
   dropTyping();
   var reply=String(data.reply||'').trim()||'…';
   var saved=applyLearning(data);
-  push({role:'bot',text:reply,plain:reply});
+  push({role:'bot',text:reply,plain:reply,ms:meta.ms,cached:meta.cached});
+  if(S.voice)speak(reply);
   var ll=String(data.learned_line||'').trim();
   if(saved.length)push({role:'sys',text:ll||(t('learned')+' '+saved.join(' · '))});
-  var sk=data.skill, p=Promise.resolve();
+  var sk=data.skill,p=Promise.resolve();
   if(sk&&sk.name&&sk.name!=='none'){
     if(!S.skills[sk.name])push({role:'sys',text:t('skillOffMsg')});
     else p=execSkill(sk).then(function(card){if(card)push({role:'card',html:card.html,plain:card.plain});});
   }
   return p.then(function(){renderChat();renderLearn();renderTasks();save();});
 }
+var CHAT_MAX=420, TOOL_MAX=1200;
+var busy=false,TICK=null,T0=0;
+function stopTick(){if(TICK){clearInterval(TICK);TICK=null;}}
+function startTick(){
+  stopTick();
+  TICK=setInterval(function(){
+    var bs=document.querySelectorAll('#chatLog .msg.bot .bubble');
+    var last=bs[bs.length-1];if(!last)return;
+    var el=last.querySelector('.dots');
+    if(el)el.textContent='… '+((Date.now()-T0)/1000).toFixed(1)+t('secTag');
+  },120);
+}
+function updateStream(text){
+  var bs=document.querySelectorAll('#chatLog .msg.bot .bubble');
+  var last=bs[bs.length-1];if(!last)return;
+  last.textContent=text;
+  var m=$('main');m.scrollTop=m.scrollHeight;
+}
 function send(){
   if(busy)return;
   var txt=$('input').value.trim(); if(!txt)return;
   if(!S.key){toast(t('needKey'));go('set');return;}
   busy=true; $('sendBtn').disabled=true; $('input').value=''; autoGrow();
-  push({role:'me',text:txt}); push({role:'typing'}); renderChat();
+  push({role:'me',text:txt});
   var sys=buildSys(txt), contents=contentsFromHistory();
-  callModel(sys,contents,true)
-    .catch(function(err){
-      if(err.status===400&&/schema|response|json|invalid/i.test(err.raw||''))return callModel(sys,contents,false).then(function(raw){return finish(raw);});
-      throw err;
-    })
-    .then(function(r){return r&&r.then?r:finish(r);})
-    .catch(function(err){dropTyping();push({role:'bot',text:String(err&&err.message||err)});renderChat();})
-    .then(function(){busy=false;$('sendBtn').disabled=false;save();});
+  var ck=cacheKey(txt,sys), hit=cacheGet(ck);
+  var bot={role:'bot',text:'',plain:'',ms:undefined};
+  push(bot);
+  T0=Date.now();
+  renderChat();
+  if(hit){
+    S.msgs=S.msgs.filter(function(m){return m!==bot;});
+    finish(JSON.stringify(hit),{ms:0,cached:true});
+    busy=false;$('sendBtn').disabled=false;return;
+  }
+  startTick();
+  var done=function(raw){
+    stopTick();
+    var ms=Date.now()-T0;
+    S.msgs=S.msgs.filter(function(m){return m!==bot;});
+    S.diag={p:sys.length,t:Math.round(ms/100)/10,model:S.model};
+    try{cacheSet(ck,parseJson(raw));}catch(e){}
+    return finish(raw,{ms:ms});
+  };
+  callStream(S.model,sys,contents,CHAT_MAX,function(partial){
+    var t2=extractPartial(partial);
+    if(t2){bot.text=t2;updateStream(t2);}
+  })
+  .then(done)
+  .catch(function(err){
+    if((err&&err.message==='nostream')||(err&&err.status===400&&/schema|response|json|invalid/i.test(err.raw||''))){
+      return callModel(sys,contents,true).then(done);
+    }
+    throw err;
+  })
+  .catch(function(err){
+    stopTick();
+    S.msgs=S.msgs.filter(function(m){return m!==bot;});
+    push({role:'bot',text:String(err&&err.message||err)});
+    renderChat();
+  })
+  .then(function(){busy=false;$('sendBtn').disabled=false;save();});
 }
 function useKey(k){
   k=String(k||'').trim();
   if(!k)return Promise.reject(new Error(t('keyBad')));
   return listModels(k).then(function(names){
     MODELS=names.slice(); saveModels();
-    if(!S.model||MODELS.indexOf(S.model)<0)S.model=pickModel(MODELS);
+    if(!S.model||MODELS.indexOf(S.model)<0)S.model=pickModel(MODELS,'fast');
+    if(!S.modelBig||MODELS.indexOf(S.modelBig)<0)S.modelBig=pickModel(MODELS,'big');
     if(!S.model)throw new Error(t('keyBad'));
     saveKey(k); save(); renderSet();
     return S.model;
@@ -860,6 +1206,13 @@ function bind(){
     $('ruleInput').value=''; $('ruleModal').classList.add('on'); $('ruleInput').focus();
   });
   $('ruleCancel').addEventListener('click',function(){$('ruleModal').classList.remove('on');});
+  $('starterBtn').addEventListener('click',function(){loadStarter();});
+  $('voiceBtn').addEventListener('click',function(){S.voice=!S.voice;save();renderSet();});
+  $('rateInput').addEventListener('change',function(){var v=parseFloat(this.value);if(!isNaN(v)&&v>0){S.rate=v;save();}});
+  $('micBtn').addEventListener('click',startMic);
+  $('chatLog').addEventListener('click',function(e){
+    var b=e.target.closest('[data-speak]');if(b&&b.dataset.speak)speak(b.dataset.speak);
+  });
   $('ruleSave').addEventListener('click',function(){
     var v=$('ruleInput').value.trim(); if(v.length<3)return;
     if(addRule(v)){toast(t('toastSaved'));}
@@ -922,6 +1275,7 @@ function bind(){
     saveKey(''); $('keyInput').value=''; toast(t('clearKey'));
   });
   $('modelSel').addEventListener('change',function(){S.model=this.value;save();});
+  $('modelBigSel').addEventListener('change',function(){S.modelBig=this.value;save();});
   $('langSel').addEventListener('change',function(){S.lang=this.value;save();applyLang();});
   $('exportBtn').addEventListener('click',function(){
     var o={facts:S.facts,rules:S.rules,tasks:S.tasks,notes:S.notes,custom:S.custom,skills:S.skills,msgs:S.msgs,lang:S.lang,model:S.model,exportedAt:now()};
@@ -963,16 +1317,17 @@ function bind(){
 /* ---------- init ---------- */
 load(); bind(); applyLang(); go('chat');
 if(!S.key){$('onboard').classList.add('on');}
-else if(!S.model){S.model=pickModel(MODELS.length?MODELS:['gemini-3.8-flash']);save();renderSet();}
+else if(!S.model){S.model=pickModel(MODELS.length?MODELS:['gemini-3.8-flash'],'fast');S.modelBig=pickModel(MODELS.length?MODELS:['gemini-3.8-flash'],'big');save();renderSet();}
 if(!LS_OK){toast('⚠️ storage blocked');}
 if(S.key){
   listModels(S.key).then(function(n){
     MODELS=n; saveModels();
-    if(MODELS.indexOf(S.model)<0){S.model=pickModel(MODELS);save();}
+    if(MODELS.indexOf(S.model)<0){S.model=pickModel(MODELS,'fast');save();}
+    if(MODELS.indexOf(S.modelBig)<0){S.modelBig=pickModel(MODELS,'big');save();}
     renderSet();
   }).catch(function(){});
 }
-window.__MI={get state(){return S;},send:send,finish:finish,execSkill:execSkill,applyLearning:applyLearning,
+window.__MI={get state(){return S;},send:send,isBusy:function(){return busy;},finish:finish,execSkill:execSkill,applyLearning:applyLearning,
   addTask:addTask,addRule:addRule,addFact:addFact,render:function(){applyLang();},go:go,
   buildSys:buildSys,useKey:useKey,parseJson:parseJson,save:save};
 })();
