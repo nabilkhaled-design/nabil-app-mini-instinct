@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Mini Instinct</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#14181d; --panel2:#1b2027; --line:#252c35;
+  --text:#eef1f4; --muted:#98a2ad; --accent:#ffb020; --accent-dk:#1e1a10;
+  --green:#22c55e; --danger:#ef4444; --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg); color:var(--text); font-size:17px; line-height:1.55;
+  font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,system-ui,-apple-system,sans-serif;
+  overflow:hidden;
+}
+html[dir=ltr] body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:560px;margin:0 auto;position:relative}
+header{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:14px 16px 10px;border-bottom:1px solid var(--line);background:var(--bg);
+  padding-top:calc(14px + env(safe-area-inset-top));
+}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#ffb020,#ff7a00);
+  display:grid;place-items:center;font-weight:800;color:#1a1206;font-size:15px;letter-spacing:-.5px}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-size:16px;letter-spacing:.2px}
+.brand span{font-size:11.5px;color:var(--muted)}
+.spacer{flex:1}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--panel);display:grid;place-items:center;
+  font-size:14px;font-weight:700;color:var(--muted);border:1px solid var(--line)}
+.icon-btn:active{transform:scale(.96)}
+main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.screen{display:none;padding:16px 14px 24px}
+.screen.on{display:block}
+#screenChat{padding:12px 12px 8px}
+.hint{font-size:13px;color:var(--muted);line-height:1.6}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.card p{margin:0;font-size:14px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+/* chat */
+.msg{display:flex;margin:8px 0;gap:8px}
+.msg .bubble{max-width:86%;padding:11px 14px;border-radius:16px;font-size:16px;white-space:pre-wrap;word-break:break-word}
+.msg.me{justify-content:flex-end}
+.msg.me .bubble{background:var(--accent);color:#1a1206;border-end-end-radius:5px;font-weight:600}
+.msg.bot .bubble{background:var(--panel2);border:1px solid var(--line);border-start-start-radius:5px}
+.msg.sys{justify-content:center}
+.msg.sys .bubble{background:transparent;color:var(--accent);font-size:13px;border:1px dashed #3a3320;padding:7px 12px;max-width:92%}
+.typing .bubble{color:var(--muted);font-style:normal}
+.dots:after{content:"";animation:d 1.2s steps(4,end) infinite}
+@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}100%{content:"..."}}
+.welcome{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:6px 0 14px}
+.welcome b{color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13.5px;color:var(--text)}
+.chip:active{background:#232a33}
+/* composer */
+.composer{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:8px 12px;
+  background:var(--bg);border-top:1px solid var(--line)}
+.composer textarea{flex:1;min-height:46px;max-height:120px;resize:none;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;outline:none}
+.composer textarea:focus{border-color:#3a4450}
+.send{width:46px;height:46px;border-radius:14px;background:var(--accent);color:#1a1206;font-weight:800;
+  display:grid;place-items:center;font-size:18px}
+.send[disabled]{opacity:.45}
+/* tabs */
+nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#0e1116;
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:9px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--muted);font-size:11.5px}
+nav button .g{font-size:19px;line-height:1}
+nav button.on{color:var(--accent)}
+/* learn */
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}
+.sec-title h2{margin:0;font-size:18px}
+.sec-title span{font-size:12px;color:var(--muted)}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+.fact .t{font-size:15px}
+.fact .m,.rule .m{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.fact .m .kind,.rule .m .kind{background:#20262e;border-radius:999px;padding:2px 8px}
+.fact .m .sp,.rule .m .sp{flex:1}
+.mini{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:12px;color:var(--text)}
+.mini.del{color:#ff9b9b}
+.fact textarea{width:100%;background:#0f1318;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:15px;min-height:64px;resize:vertical}
+.rule{background:var(--accent-dk);border:1px solid #3a3320;border-radius:14px;padding:11px 12px;margin-bottom:9px}
+.rule .t{font-size:15px;color:#ffd489}
+.bigbtn{width:100%;background:var(--accent);color:#1a1206;font-weight:800;border-radius:14px;padding:14px;font-size:16px}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 10px;line-height:1.7}
+/* tasks */
+.task{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px;display:flex;gap:10px;align-items:flex-start}
+.task .box{width:24px;height:24px;border-radius:8px;border:2px solid #3b4550;flex:0 0 auto;display:grid;place-items:center;font-size:14px;color:#1a1206;margin-top:1px}
+.task.done .box{background:var(--green);border-color:var(--green)}
+.task.done .title{text-decoration:line-through;color:var(--muted)}
+.task .body{flex:1;min-width:0}
+.task .title{font-size:15.5px}
+.task .meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.warn{background:#1e1710;border:1px solid #3d2f18;border-radius:14px;padding:12px;font-size:13.5px;color:#ffcf87;margin-bottom:14px;line-height:1.6}
+/* settings */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.4px}
+.foot{text-align:center;color:#5f6b78;font-size:12px;padding:18px 0 6px;line-height:1.8}
+/* overlay + modal + toast */
+.overlay{position:absolute;inset:0;background:#0b0d10;display:none;z-index:40;
+  padding:calc(24px + env(safe-area-inset-top)) 18px 24px;overflow-y:auto}
+.overlay.on{display:block}
+.overlay h1{font-size:22px;margin:2px 0 4px}
+.overlay .lead{color:var(--muted);font-size:14.5px;margin:0 0 18px}
+.overlay .card{background:var(--panel)}
+.steps{font-size:13.5px;color:var(--muted);line-height:1.85;margin:0 0 14px;padding-inline-start:18px}
+.steps b{color:var(--text)}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50;align-items:flex-end}
+.modal.on{display:flex}
+.modal .sheet{width:100%;background:var(--panel);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.modal h3{margin:0 0 4px;font-size:17px}
+.modal p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.modal textarea{width:100%;min-height:88px;background:#0f1318;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:15.5px;resize:vertical}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));
+  background:#232a33;border:1px solid #37424f;color:var(--text);border-radius:12px;padding:10px 14px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90%}
+.toast.on{opacity:1}
+.err{color:#ff9b9b;font-size:12.5px;margin-top:8px;line-height:1.6;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">MI</div>
+    <div class="brand"><b>Mini Instinct</b><span id="subtitle">المدرب ديالك، فالتيليفون</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="langBtn" title="language">EN</button>
+  </header>
+
+  <main id="main">
+    <section class="screen on" id="screenChat">
+      <div id="chatLog"></div>
+    </section>
+
+    <section class="screen" id="screenLearn">
+      <div class="sec-title"><h2>شنو تعلمت عليك</h2><span id="learnCount"></span></div>
+      <p class="hint" id="learnHint" style="margin:0 2px 12px"></p>
+      <button class="bigbtn" id="teachBtn" style="margin-bottom:14px">علّمني قاعدة</button>
+      <div id="rulesWrap"></div>
+      <div id="factsWrap"></div>
+      <p class="hint" id="learnNote" style="margin-top:14px"></p>
+    </section>
+
+    <section class="screen" id="screenTasks">
+      <div class="warn" id="taskWarn"></div>
+      <div class="sec-title"><h2 id="tasksTitle">المهام</h2><span id="tasksCount"></span></div>
+      <div id="tasksWrap"></div>
+      <div style="margin-top:14px"><button class="mini" id="addTaskBtn">+ زيد مهمة بيدك</button></div>
+    </section>
+
+    <section class="screen" id="screenSkills">
+      <div class="sec-title"><h2>المهارات</h2><span id="skillsCount"></span></div>
+      <p class="hint" id="skillHonest" style="margin:0 2px 12px"></p>
+      <div id="skillsWrap"></div>
+      <div class="card" style="margin-top:6px">
+        <h3 id="customTitle">زيد مهارة ديالك</h3>
+        <p id="customHint" style="margin-bottom:10px"></p>
+        <div class="field"><label id="trigLbl"></label><input id="newTrigger" placeholder=""></div>
+        <div class="field"><label id="instrLbl"></label><textarea id="newInstr" style="width:100%;min-height:76px;background:#0f1318;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:15px"></textarea></div>
+        <button class="bigbtn" id="saveSkillBtn"></button>
+        <div id="customWrap" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screenSet">
+      <div class="card">
+        <h3 id="keyTitle">مفتاح Gemini</h3>
+        <p id="keyHint" style="margin-bottom:10px"></p>
+        <div class="field"><input id="keyInput" class="mono" dir="ltr" style="text-align:left" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..."></div>
+        <div class="row" style="gap:8px"><button class="mini" id="saveKeyBtn"></button><button class="mini del" id="clearKeyBtn"></button></div>
+        <div class="err" id="keyErr"></div>
+      </div>
+      <div class="card">
+        <div class="field"><label id="modelLbl">الموديل</label><select id="modelSel"></select></div>
+        <div class="field"><label id="langLbl">اللغة</label><select id="langSel"><option value="ar">الدارجة</option><option value="en">English</option></select></div>
+      </div>
+      <div class="card">
+        <h3 id="limitsTitle"></h3>
+        <p id="limitsBody"></p>
+      </div>
+      <div class="card">
+        <h3 id="dataTitle"></h3>
+        <p id="dataBody" style="margin-bottom:10px"></p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="mini" id="exportBtn"></button>
+          <button class="mini" id="importBtn"></button>
+          <button class="mini del" id="wipeBtn"></button>
+        </div>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+      <div class="foot" id="foot"></div>
+    </section>
+  </main>
+
+  <div class="composer" id="composer">
+    <textarea id="input" rows="1" placeholder="كتب هنا…"></textarea>
+    <button class="send" id="sendBtn" aria-label="send">↑</button>
+  </div>
+
+  <nav>
+    <button data-tab="chat" class="on"><span class="g">💬</span><span id="tabChat">الهدرة</span></button>
+    <button data-tab="learn"><span class="g">🧠</span><span id="tabLearn">تعلمت عليك</span></button>
+    <button data-tab="tasks"><span class="g">✅</span><span id="tabTasks">المهام</span></button>
+    <button data-tab="skills"><span class="g">🛠️</span><span id="tabSkills">المهارات</span></button>
+    <button data-tab="set"><span class="g">⚙️</span><span id="tabSet">الإعدادات</span></button>
+  </nav>
+
+  <div class="overlay" id="onboard">
+    <div class="logo" style="width:46px;height:46px;border-radius:15px;font-size:18px;margin-bottom:12px">MI</div>
+    <h1>Mini Instinct</h1>
+    <p class="lead" id="obLead"></p>
+    <div class="card">
+      <h3 id="obTitle"></h3>
+      <ol class="steps" id="obSteps"></ol>
+      <div class="field"><input id="obKey" class="mono" dir="ltr" style="text-align:left" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..."></div>
+      <button class="bigbtn" id="obBtn"></button>
+      <div class="err" id="obErr"></div>
+      <p class="hint" id="obNote" style="margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="modal" id="ruleModal">
+    <div class="sheet">
+      <h3 id="rmTitle"></h3>
+      <p id="rmHint"></p>
+      <textarea id="ruleInput" placeholder=""></textarea>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="bigbtn" id="ruleSave"></button>
+        <button class="mini" id="ruleCancel"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(function(){
+"use strict";
+/* ---------- keys & storage ---------- */
+var K_STATE='mi.state.v2', K_KEY='mi.key.v2';
+var LS_OK=true;
+try{localStorage.setItem('mi.t','1');localStorage.removeItem('mi.t');}catch(e){LS_OK=false;}
+
+var S={
+  lang:'ar', model:'', key:'',
+  msgs:[], facts:[], rules:[], tasks:[], notes:[], custom:[],
+  skills:{add_task:true,set_reminder:true,save_note:true,list_today:true,week_chart:true,search_web:true,recall_memory:true}
+};
+function load(){
+  try{
+    var raw=localStorage.getItem(K_STATE); if(raw){var o=JSON.parse(raw);
+      ['lang','model','msgs','facts','rules','tasks','notes','custom'].forEach(function(k){if(o[k]!==undefined)S[k]=o[k];});
+      if(o.skills)for(var k in S.skills)if(o.skills[k]!==undefined)S.skills[k]=o.skills[k];
+    }
+    S.key=localStorage.getItem(K_KEY)||'';
+  }catch(e){}
+}
+function save(){
+  try{var o={lang:S.lang,model:S.model,msgs:S.msgs.slice(-80),facts:S.facts,rules:S.rules,tasks:S.tasks,notes:S.notes,custom:S.custom,skills:S.skills};
+    localStorage.setItem(K_STATE,JSON.stringify(o));}catch(e){}
+}
+function saveKey(k){S.key=k;try{localStorage.setItem(K_KEY,k);}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function now(){return new Date().toISOString();}
+function todayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+/* ---------- text ---------- */
+var T={
+ar:{
+ subtitle:'المدرب ديالك، فالتيليفون',
+ tabChat:'الهدرة',tabLearn:'تعلمت عليك',tabTasks:'المهام',tabSkills:'المهارات',tabSet:'الإعدادات',
+ placeholder:'كتب هنا…',
+ welcome:'<b>أنا Mini Instinct.</b> المدرب والمدير ديالك. كنعرف غير اللي كتب ليا هنا، وكنسجلو. جرب:',
+ chip1:'شنو خاصني ندير اليوم؟',chip2:'ذكرني نصحح أوراق الامتحان كل ساعة',chip3:'سجل: بغيت نصحى مع 6',chip4:'شنو تعرفتي عليّا؟',
+ learned:'سجلت:',noLearn:'ما تعلمتش شي حاجة جديدة من هاد الهدرة.',
+ learnHint:'كل حاجة سجلتها عليك، بالتاريخ. تقدر تبدلها ولا تمسحها — الذاكرة الغالطة خايبة من بلا ذاكرة.',
+ learnNote:'هادشي ماشي ذكاء كيكبر بوحدو. اللي كيكبر هو هاد اللائحة والمهارات، وبجوج كتقدر تبدلهم وتمسحهم.',
+ learnCount:'{n} حاجة',teach:'علّمني قاعدة',
+ rulesTitle:'قواعد ثابتة',
+ factsEmpty:'ما تعلمت عليك والو دابا. قول ليا شي حاجة عليك ولا كتب «علّمني قاعدة».',
+ edit:'بدل',del:'مسح',saveBtn:'سجّل',cancel:'لا',
+ rmTitle:'علّمني قاعدة',rmHint:'كتب قاعدة دائمة (مثلا: من دابا كل التمارين بالإنجليزية). غادي نحترمها فكل جواب.',
+ tasksTitle:'المهام',tasksCount:'{n} مهمة',
+ taskWarn:'هاد اللائحة ما كترنش. التطبيق ما عندوش إذن باش يوقظ التيليفون — اللي كيرن هو المنبه ولا التقويم ديال التيليفون. استعمل «تذكير» باش نوجد ليك حدث فالتقويم.',
+ tasksEmpty:'ما عندكش مهام دابا. قول ليا «ذكرني…» ولا زيد واحدة بيدك.',
+ addTask:'+ زيد مهمة بيدك',addTaskPrompt:'شنو المهمة؟',addTimePrompt:'الوقت (HH:MM) ولا خليه خاوي',
+ done:'كملت',undo:'رجعها',taskDone:'كملت',
+ rep_once:'مرة وحدة',rep_daily:'كل يوم',rep_weekly:'كل سيمانة',rep_none:'بلا تكرار',
+ skillsTitle:'المهارات',skillsCount:'{n} شغالة',
+ skillHonest:'المهارة عندي هنا معناها: فعل عندو أداة فالتطبيق كيديرو بجد. ما عنديش أداة = ما نقدرش. ما غاديش نقول ليك درت شي حاجة وما درتهاش.',
+ skillOn:'شغالة',skillOff:'مطفية',
+ customTitle:'زيد مهارة ديالك',customHint:'كتب الكلمة اللي كتستعمل باش تطلب، والطريقة اللي بغيتي نجاوب بها.',
+ trigLbl:'ملي نقول…',instrLbl:'دير هكذا…',saveSkill:'سجل المهارة',customEmpty:'ما عندكش مهارات ديالك دابا.',
+ keyTitle:'مفتاح Gemini',keyHint:'المفتاح كيتسجل غير فالتيليفون ديالك. ما كيمشيش لأي بلاصة أخرى.',saveKey:'سجل المفتاح',clearKey:'مسح المفتاح',
+ keyOk:'المفتاح خدام. الموديل:',keyBad:'المفتاح ما خدامش.',
+ modelLbl:'الموديل',langLbl:'اللغة',
+ limitsTitle:'شنو ما نقدرش ندير',limitsBody:'ما كنقراش الإيميل، ما كننشرش، ما كندخلش لحساباتك، ما كنتصفحش المواقع، ما كنصيفطش رسائل، ما كنحجزش، ما كنتصورش. ما عندي غير التيليفون: الهدرة، الذاكرة، المهام، والبحث فويكيبيديا.',
+ dataTitle:'البيانات',dataBody:'كلشي محلي فالتيليفون: الذاكرة، القواعد، المهام، المهارات. اللي كيمشي لجوجل هو غير الهدرة ديالك + الذاكرة باش يجاوبك.',
+ export:'نزّل نسخة',import:'حمل نسخة',wipe:'مسح كلشي',
+ obLead:'مساعد صغير كيهضر بحال المدرب ديالك، كيتعلم عليك، وكيحفظ المهام. المفتاح ديالك، والبيانات فالتليفون.',
+ obTitle:'خاصك مفتاح Gemini',obSteps:'<li>دخل لـ <b>aistudio.google.com/apikey</b></li><li>دير <b>Create API key</b> ونسخو</li><li>لصقو هنا</li>',
+ obBtn:'وصل',obNote:'بلا مفتاح ما كاينش جواب. المفتاح كيبقى فالتيليفون.',
+ foot:'Nabil Rkiki — Producer: RN@2026<br>Mini Instinct · النسخة 1',
+ toastSaved:'سجلت',toastSkill:'سجلت المهارة',toastWiped:'تمسح كلشي',
+ thinking:'كنفكر',
+ skillOffMsg:'هاد المهارة مطفية فالإعدادات ديال المهارات.',
+ today:'اليوم',yesterday:'البارح',
+ chartTitle:'شنو كملت هاد السيمانة',chartNone:'ما كملتي والو هاد السيمانة. صافي، بدا اليوم.',
+ searchTitle:'نتائج من ويكيبيديا',searchNone:'ملقيتش نتائج.',
+ recallTitle:'ها اللي عارف عليك',recallNone:'ما عرفت عليك والو دابا.',
+ noteSaved:'سجلت الملاحظة.',noteTitle:'ملاحظات',
+ needKey:'خاصك المفتاح. سير للإعدادات.',
+ errNet:'ما كانش الإنترنت ولا الطلب مات.',errKey:'المفتاح ماشي صحيح. عاود سجلو فالإعدادات.',errQuota:'وصلتي للحد ديال الطلبات. تسنى شوية وعاود.',errOther:'وقع مشكل:',errModel:'هاد الموديل ما كاينش ولا ما عندكش الحق فيه. بدلو من الإعدادات.',
+ days:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']
+},
+en:{
+ subtitle:'Your coach, in your pocket',
+ tabChat:'Chat',tabLearn:'Learned',tabTasks:'Tasks',tabSkills:'Skills',tabSet:'Settings',
+ placeholder:'Type here…',
+ welcome:'<b>I am Mini Instinct.</b> Your coach and manager. I only know what you tell me here, and I write it down. Try:',
+ chip1:'What do I need to do today?',chip2:'Remind me to correct exam papers every hour',chip3:'Note: I want to wake up at 6',chip4:'What have you learned about me?',
+ learned:'Noted:',noLearn:'Nothing new learned from that.',
+ learnHint:'Everything I noted about you, with the date. Edit or delete any of it. A wrong memory is worse than none.',
+ learnNote:'This is not intelligence growing by itself. What grows is this list and your skills, and you can edit or delete both.',
+ learnCount:'{n} items',teach:'Teach me a rule',
+ rulesTitle:'Standing rules',
+ factsEmpty:'I know nothing about you yet. Tell me something, or tap "Teach me a rule".',
+ edit:'Edit',del:'Delete',saveBtn:'Save',cancel:'Cancel',
+ rmTitle:'Teach me a rule',rmHint:'Write a standing rule (e.g. from now on all exercises in English). I will follow it in every answer.',
+ tasksTitle:'Tasks',tasksCount:'{n} tasks',
+ taskWarn:'This list does not ring. The app has no permission to wake your phone - your alarm or calendar app does that. Use "remind me" and I will prepare a calendar event.',
+ tasksEmpty:'No tasks yet. Say "remind me…" or add one yourself.',
+ addTask:'+ Add a task',addTaskPrompt:'What is the task?',addTimePrompt:'Time (HH:MM) or leave empty',
+ done:'Done',undo:'Undo',taskDone:'Done',
+ rep_once:'once',rep_daily:'daily',rep_weekly:'weekly',rep_none:'no repeat',
+ skillsTitle:'Skills',skillsCount:'{n} on',
+ skillHonest:'A skill here means: an action with a real tool behind it. No tool means I cannot do it. I will never say I did something I did not do.',
+ skillOn:'On',skillOff:'Off',
+ customTitle:'Add your own skill',customHint:'Write the phrase you will use to ask, and how you want me to answer.',
+ trigLbl:'When I say…',instrLbl:'Do this…',saveSkill:'Save skill',customEmpty:'No custom skills yet.',
+ keyTitle:'Gemini API key',keyHint:'The key is stored on your phone only. It goes nowhere else.',saveKey:'Save key',clearKey:'Clear key',
+ keyOk:'Key works. Model:',keyBad:'That key does not work.',
+ modelLbl:'Model',langLbl:'Language',
+ limitsTitle:'What I cannot do',limitsBody:'I cannot read email, publish, sign in to your accounts, browse sites, send messages, book, or take photos. I only have the phone: chat, memory, tasks, and Wikipedia search.',
+ dataTitle:'Data',dataBody:'Everything is local on the phone: memory, rules, tasks, skills. Only your message plus memory goes to Google for the answer.',
+ export:'Download backup',import:'Load backup',wipe:'Erase all',
+ obLead:'A small assistant that talks like your coach, learns about you, and keeps your tasks. Your key, your data on the phone.',
+ obTitle:'You need a Gemini API key',obSteps:'<li>Open <b>aistudio.google.com/apikey</b></li><li>Click <b>Create API key</b> and copy it</li><li>Paste it here</li>',
+ obBtn:'Connect',obNote:'No key, no answers. The key stays on the phone.',
+ foot:'Nabil Rkiki — Producer: RN@2026<br>Mini Instinct · v1',
+ toastSaved:'Saved',toastSkill:'Skill saved',toastWiped:'Everything erased',
+ thinking:'thinking',
+ skillOffMsg:'That skill is switched off in the skills screen.',
+ today:'Today',yesterday:'Yesterday',
+ chartTitle:'What you finished this week',chartNone:'Nothing finished this week. Fine, start today.',
+ searchTitle:'Wikipedia results',searchNone:'No results.',
+ recallTitle:'Here is what I know about you',recallNone:'I know nothing about you yet.',
+ noteSaved:'Note saved.',noteTitle:'Notes',
+ needKey:'You need the key. Open Settings.',
+ errNet:'No internet, or the request died.',errKey:'The key is not valid. Save it again in Settings.',errQuota:'Rate limit hit. Wait a moment and retry.',errOther:'Something went wrong:',errModel:'That model is not available on your key. Pick another one in Settings.',
+ days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+}};
+function t(k){var d=T[S.lang]||T.ar;return (d[k]!==undefined)?d[k]:(T.ar[k]!==undefined?T.ar[k]:k);}
+function fmt(s){return s.replace('{n}',arguments[1]);}
+
+/* ---------- schema ---------- */
+var SCHEMA={type:"OBJECT",properties:{
+ reply:{type:"STRING"},
+ new_facts:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},kind:{type:"STRING",enum:["preference","person","habit","date","work","other"]}},propertyOrdering:["text","kind"],required:["text"]}},
+ new_rules:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"}},required:["text"]}},
+ skill:{type:"OBJECT",properties:{
+   name:{type:"STRING",enum:["none","add_task","set_reminder","save_note","list_today","week_chart","search_web","recall_memory"]},
+   arg:{type:"STRING"},time:{type:"STRING"},repeat:{type:"STRING",enum:["none","once","daily","weekly"]},query:{type:"STRING"}},
+   propertyOrdering:["name","arg","time","repeat","query"],required:["name"]},
+ learned_line:{type:"STRING"}},
+ propertyOrdering:["reply","new_facts","new_rules","skill","learned_line"],required:["reply"]};
+
+var SKILLS=[
+ {id:'add_task',ar:'زد مهمة: كنسجلها فاللائحة بالوقت والتكرار',en:'Add a task: saved to the list with time and repeat'},
+ {id:'set_reminder',ar:'تذكير: كنسجل المهمة وكنوجد ليك حدث فالتقويم باش يرن',en:'Remind: saves the task and builds a calendar event so it rings'},
+ {id:'save_note',ar:'سجل ملاحظة: كنحفظها فالتيليفون',en:'Save a note: kept on the phone'},
+ {id:'list_today',ar:'شنو عندي اليوم: كنقرا ليك مهام اليوم من اللائحة',en:'What is on today: reads today\'s tasks from the list'},
+ {id:'week_chart',ar:'شنو كملت هاد السيمانة: رسم من المهام اللي كملتي',en:'What you finished this week: chart from your done tasks'},
+ {id:'search_web',ar:'بحث: كنقلب ليك فويكيبيديا وكنعطيك 3 نتائج بالروابط',en:'Search: looks in Wikipedia and gives 3 results with links'},
+ {id:'recall_memory',ar:'شنو تعرفتي عليّا: كنقرا ليك اللي مسجل عليك',en:'What you know about me: reads back your stored memory'}
+];
+
+/* ---------- prompt ---------- */
+function factsLines(){
+  var f=S.facts.slice(-40).map(function(x){return '- '+x.text;});
+  return f.length?f.join('\n'):'(nothing yet)';
+}
+function rulesLines(){
+  var r=S.rules.map(function(x){return '- '+x.text;});
+  return r.length?r.join('\n'):'(none)';
+}
+function tasksLines(){
+  var o=S.tasks.filter(function(x){return !x.done;}).slice(0,12).map(function(x){
+    return '- '+x.title+(x.time?' @'+x.time:'')+' ['+(x.repeat||'none')+']';
+  });
+  return o.length?o.join('\n'):'(none)';
+}
+function activeSkills(){
+  return SKILLS.filter(function(s){return S.skills[s.id];}).map(function(s){return '- '+s.id+': '+s.ar;}).join('\n')||'(none)';
+}
+function matchCustom(msg){
+  var n=norm(msg),hits=[];
+  S.custom.forEach(function(c){
+    if(!c.trigger)return; var tr=norm(c.trigger);
+    if(tr.length>=3 && n.indexOf(tr)>=0) hits.push(c);
+  });
+  return hits;
+}
+function buildSys(userMsg){
+  var d=new Date();
+  var stamp=d.toLocaleString('en-GB',{timeZone:'Africa/Casablanca',weekday:'long',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  var p=[];
+  p.push('You are "Mini Instinct", the personal assistant of Nabil Rkiki (he is the boss). You talk like a direct, energetic coach and manager: short lines, no excuses, dry humour when it fits, zero corporate tone.');
+  p.push('LANGUAGE: Moroccan darija is the default. If he writes in English, answer in English. Never heavy MSA, never "I would be happy to", never padded intros, never repeat the question. 1 to 4 short sentences.');
+  p.push('HONESTY (hard rule): you cannot read email, publish, sign in to accounts, browse websites, send messages, book, call, or take photos. If he asks for any of that, say in one line that you cannot and name the closest thing you can do. Never claim an action you did not perform. Never invent a result, a number, a date or a fact about him.');
+  p.push('SKILLS: you can only act through these tools. To use one, set skill.name and fill its fields. Your reply must NOT state the result of the tool - the app shows the real result itself. Just one short line, e.g. "زدتها. ها اللائحة:"');
+  p.push('Skill fields: add_task (arg=title, time=HH:MM or empty, repeat=once|daily|weekly|none); set_reminder (same fields, use when he wants to be reminded / it should ring); save_note (arg=the note); list_today (no fields); week_chart (no fields); search_web (query=what to look up); recall_memory (no fields). If no tool is needed, skill.name="none".');
+  p.push('ENABLED SKILLS NOW:\n'+activeSkills());
+  var hits=matchCustom(userMsg);
+  if(hits.length){
+    p.push('CUSTOM SKILLS HE TAUGHT YOU - apply the matching one now (still bound by the honesty rule):');
+    hits.forEach(function(c){p.push('- when he says "'+c.trigger+'": '+c.instruction);});
+  }
+  p.push('LEARNING: if he reveals something durable about himself (a preference, a person, a habit, a date, a way he wants things done), add it to new_facts as ONE short darija sentence with kind. Do not store small talk, questions, or things already in the memory below. If he states a standing rule ("من دابا…", "from now on…"), put it in new_rules instead. If you saved something, learned_line = one short darija line naming it ("سجلت: بغيتي التمارين بالإنجليزية. صافي."). Otherwise learned_line = "".');
+  p.push('MEMORY ABOUT HIM (only source of truth about him):\n'+factsLines());
+  p.push('STANDING RULES HE GAVE YOU:\n'+rulesLines());
+  p.push('OPEN TASKS:\n'+tasksLines());
+  p.push('Now: '+stamp+' (Africa/Casablanca). Today is '+todayKey()+'.');
+  p.push('Answer with JSON only, keys: reply, new_facts, new_rules, skill, learned_line.');
+  return p.join('\n\n');
+}
+
+/* ---------- api ---------- */
+function apiErr(r,body){
+  var msg=(body&&body.error&&body.error.message)||('HTTP '+r.status);
+  if(r.status===400&&/API key|API_KEY/i.test(msg))return t('errKey');
+  if(r.status===403)return t('errKey')+' ('+msg.slice(0,120)+')';
+  if(r.status===429)return t('errQuota');
+  if(r.status===404||/not found|not supported/i.test(msg))return t('errModel');
+  return t('errOther')+' '+r.status+' — '+msg.slice(0,160);
+}
+function pickModel(names){
+  var pref=['gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-helium','gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+  for(var i=0;i<pref.length;i++)if(names.indexOf(pref[i])>=0)return pref[i];
+  var flash=names.filter(function(n){return /flash/i.test(n);});
+  if(flash.length)return flash[0];
+  return names[0]||'';
+}
+function listModels(key){
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}})
+   .then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};});})
+   .then(function(x){
+     if(!x.ok)throw new Error(apiErr({status:x.status},x.body));
+     var names=(x.body.models||[]).filter(function(m){
+       return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0;
+     }).map(function(m){return m.name.replace(/^models\//,'');});
+     return names;
+   });
+}
+function contentsFromHistory(){
+  var out=[],h=S.msgs.filter(function(m){return m.role==='me'||m.role==='bot';}).slice(-10);
+  h.forEach(function(m){
+    out.push({role:m.role==='me'?'user':'model',parts:[{text:m.role==='me'?m.text:(m.plain||m.text||'')}]});
+  });
+  return out;
+}
+function callModel(sys,contents,useSchema){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.model)+':generateContent';
+  var gc={maxOutputTokens:1400};
+  if(useSchema){gc.responseMimeType='application/json';gc.responseSchema=SCHEMA;}
+  var body={systemInstruction:{parts:[{text:sys}]},contents:contents,generationConfig:gc};
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)})
+   .then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};}).catch(function(){return {ok:r.ok,status:r.status,body:null};});})
+   .then(function(x){
+     if(!x.ok){
+       var e=new Error(apiErr(x,x.body));
+       e.status=x.status;e.raw=(x.body&&x.body.error&&x.body.error.message)||'';
+       throw e;
+     }
+     var c=(x.body.candidates||[])[0]||{};
+     var parts=(c.content&&c.content.parts)||[];
+     var txt=parts.map(function(p){return p.text||'';}).join('');
+     if(!txt){
+       var fr=c.finishReason||(x.body.promptFeedback&&x.body.promptFeedback.blockReason)||'empty';
+       throw new Error(t('errOther')+' '+fr);
+     }
+     return txt;
+   });
+}
+function parseJson(txt){
+  var s=txt.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  var a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>=0&&b>a)s=s.slice(a,b+1);
+  return JSON.parse(s);
+}
+
+/* ---------- memory ---------- */
+function norm(s){return String(s||'').toLowerCase().replace(/[\u064B-\u0652\u0670]/g,'')
+  .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();}
+function tokens(s){return norm(s).split(' ').filter(function(w){return w.length>1;});}
+function similar(a,b){
+  var A=tokens(a),B=tokens(b); if(!A.length||!B.length)return 0;
+  var hit=0; A.forEach(function(w){if(B.indexOf(w)>=0)hit++;});
+  return hit/Math.max(A.length,B.length);
+}
+function addFact(text,kind,source){
+  text=String(text||'').trim(); if(text.length<3)return null;
+  for(var i=0;i<S.facts.length;i++){ if(similar(S.facts[i].text,text)>=0.75) return null; }
+  var f={id:uid(),text:text,kind:kind||'other',createdAt:now(),source:source||'auto'};
+  S.facts.push(f); return f;
+}
+function addRule(text){
+  text=String(text||'').trim(); if(text.length<3)return null;
+  for(var i=0;i<S.rules.length;i++){ if(similar(S.rules[i].text,text)>=0.8) return null; }
+  var r={id:uid(),text:text,createdAt:now(),source:'rule'};
+  S.rules.push(r); return r;
+}
+function applyLearning(data){
+  var saved=[];
+  (data.new_facts||[]).forEach(function(f){
+    if(!f||!f.text)return; var a=addFact(f.text,f.kind,'auto'); if(a)saved.push(a.text);
+  });
+  (data.new_rules||[]).forEach(function(r){
+    if(!r||!r.text)return; var a=addRule(r.text); if(a)saved.push(a.text);
+  });
+  return saved;
+}
+
+/* ---------- skills ---------- */
+var KIND={ar:{preference:'تفضيل',person:'شخص',habit:'عادة',date:'موعد',work:'خدمة',other:'حاجة'},
+  en:{preference:'preference',person:'person',habit:'habit',date:'date',work:'work',other:'other'}};
+function kindLabel(k){var m=KIND[S.lang]||KIND.ar;return m[k]||k;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function addTask(title,time,repeat,reminder){
+  var task={id:uid(),title:String(title||'').trim(),time:time||'',repeat:repeat||'none',
+    done:false,doneAt:null,createdAt:now(),reminder:!!reminder};
+  if(!task.title)return null;
+  S.tasks.unshift(task); return task;
+}
+function repLabel(r){return r==='daily'?t('rep_daily'):r==='weekly'?t('rep_weekly'):r==='once'?t('rep_once'):t('rep_none');}
+function calLink(title,time){
+  var d=new Date(),hm=(time||'09:00').split(':'),h=parseInt(hm[0],10),m=parseInt(hm[1],10);
+  if(isNaN(h))h=9; if(isNaN(m))m=0;
+  if(h*60+m<=d.getHours()*60+d.getMinutes())d.setDate(d.getDate()+1);
+  d.setHours(h,m,0,0);
+  var e=new Date(d.getTime()+30*60000);
+  function f(x){return x.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';}
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title||'Mini Instinct')+
+    '&dates='+f(d)+'/'+f(e)+'&details='+encodeURIComponent('Mini Instinct');
+}
+function openTasksHtml(){
+  var list=S.tasks.filter(function(x){return !x.done;});
+  if(!list.length)return '<div class="hint">'+esc(t('tasksEmpty'))+'</div>';
+  return list.map(function(x){
+    return '<div style="padding:5px 0;border-bottom:1px solid #22282f">• '+esc(x.title)+
+      (x.time?' <span style="color:#ffb020">'+esc(x.time)+'</span>':'')+
+      ' <span style="color:#98a2ad;font-size:12px">('+esc(repLabel(x.repeat))+')</span></div>';
+  }).join('');
+}
+function weekChartHtml(){
+  var days=[],max=0;
+  for(var i=6;i>=0;i--){
+    var d=new Date(); d.setDate(d.getDate()-i);
+    var k=todayKey(d),n=S.tasks.filter(function(x){return x.done&&x.doneAt&&x.doneAt.slice(0,10)===k;}).length;
+    days.push({k:k,label:t('days')[d.getDay()],n:n}); if(n>max)max=n;
+  }
+  if(!max)return '<div class="hint">'+esc(t('chartNone'))+'</div>';
+  var bars=days.map(function(d){
+    var h=max?Math.round((d.n/max)*54):0;
+    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">'+
+      '<div style="font-size:11px;color:#98a2ad">'+d.n+'</div>'+
+      '<div style="width:100%;display:flex;align-items:flex-end;height:56px">'+
+      '<div style="width:100%;height:'+(h||2)+'px;background:'+(d.n?'#ffb020':'#2b333d')+';border-radius:6px 6px 2px 2px"></div></div>'+
+      '<div style="font-size:10.5px;color:#7d8794">'+esc(d.label)+'</div></div>';
+  }).join('');
+  return '<div style="font-weight:700;margin-bottom:8px">'+esc(t('chartTitle'))+'</div>'+
+    '<div style="display:flex;gap:6px;align-items:flex-end">'+bars+'</div>';
+}
+function wikiSearch(q){
+  var lang=S.lang==='en'?'en':'ar';
+  var url='https://'+lang+'.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=3&srsearch='+encodeURIComponent(q);
+  return fetch(url).then(function(r){return r.json();}).then(function(b){
+    var items=((b.query&&b.query.search)||[]).map(function(s){
+      return {title:s.title,snippet:String(s.snippet||'').replace(/<[^>]*>/g,''),url:'https://'+lang+'.wikipedia.org/?curid='+s.pageid};
+    });
+    if(!items.length)return '<div class="hint">'+esc(t('searchNone'))+'</div>';
+    return '<div style="font-weight:700;margin-bottom:8px">'+esc(t('searchTitle'))+'</div>'+
+      items.map(function(s){
+        return '<div style="padding:7px 0;border-bottom:1px solid #22282f">'+
+          '<a href="'+esc(s.url)+'" target="_blank" rel="noopener" style="color:#ffb020;font-weight:600;text-decoration:none">'+esc(s.title)+'</a>'+
+          '<div style="font-size:12.5px;color:#98a2ad;margin-top:3px">'+esc(s.snippet.slice(0,180))+'</div></div>';
+      }).join('');
+  }).catch(function(){return '<div class="hint">'+esc(t('errNet'))+'</div>';});
+}
+function execSkill(sk){
+  var name=sk.name,arg=(sk.arg||'').trim(),time=(sk.time||'').trim(),rep=sk.repeat||'none';
+  if(name==='add_task'){
+    var a=addTask(arg,time,rep,false);
+    if(!a)return Promise.resolve(null);
+    return Promise.resolve({plain:'task:'+a.title,html:'<div style="font-weight:700;margin-bottom:4px">✅ '+esc(a.title)+'</div>'+
+      '<div class="hint">'+esc(t('tasksTitle'))+': '+(a.time?esc(a.time)+' · ':'')+esc(repLabel(a.repeat))+'</div>'});
+  }
+  if(name==='set_reminder'){
+    var b=addTask(arg||'تذكير',time,rep,true);
+    if(!b)return Promise.resolve(null);
+    return Promise.resolve({plain:'reminder:'+b.title,html:'<div style="font-weight:700;margin-bottom:4px">⏰ '+esc(b.title)+'</div>'+
+      '<div class="hint" style="margin-bottom:9px">'+(b.time?esc(b.time)+' · ':'')+esc(repLabel(b.repeat))+'</div>'+
+      '<a href="'+esc(calLink(b.title,b.time))+'" target="_blank" rel="noopener" class="mini" style="display:inline-block;text-decoration:none">📅 زيدو فالتقويم</a>'});
+  }
+  if(name==='save_note'){
+    if(!arg)return Promise.resolve(null);
+    S.notes.unshift({id:uid(),text:arg,createdAt:now()});
+    return Promise.resolve({plain:'note:'+arg,html:'<div style="font-weight:700;margin-bottom:4px">📝 '+esc(t('noteSaved'))+'</div><div class="hint">'+esc(arg)+'</div>'});
+  }
+  if(name==='list_today'){
+    var tk=todayKey();
+    var today=S.tasks.filter(function(x){return !x.done||(x.doneAt&&x.doneAt.slice(0,10)===tk);});
+    var h='<div style="font-weight:700;margin-bottom:8px">📋 '+esc(t('today'))+'</div>';
+    h+=today.length?today.map(function(x){
+      return '<div style="padding:5px 0;border-bottom:1px solid #22282f">'+(x.done?'✅':'•')+' '+esc(x.title)+
+        (x.time?' <span style="color:#ffb020">'+esc(x.time)+'</span>':'')+'</div>';
+    }).join(''):'<div class="hint">'+esc(t('tasksEmpty'))+'</div>';
+    return Promise.resolve({plain:'today',html:h});
+  }
+  if(name==='week_chart')return Promise.resolve({plain:'week',html:weekChartHtml()});
+  if(name==='search_web'){
+    var q=sk.query||arg; if(!q)return Promise.resolve(null);
+    return wikiSearch(q).then(function(h){return {plain:'search:'+q,html:h};});
+  }
+  if(name==='recall_memory'){
+    var h2='<div style="font-weight:700;margin-bottom:8px">🧠 '+esc(t('recallTitle'))+'</div>';
+    if(!S.facts.length&&!S.rules.length)h2+='<div class="hint">'+esc(t('recallNone'))+'</div>';
+    else{
+      if(S.rules.length)h2+=S.rules.map(function(r){return '<div style="padding:4px 0;color:#ffd489">📌 '+esc(r.text)+'</div>';}).join('');
+      h2+=S.facts.slice(-12).reverse().map(function(f){return '<div style="padding:4px 0;border-bottom:1px solid #22282f">• '+esc(f.text)+'</div>';}).join('');
+    }
+    return Promise.resolve({plain:'memory',html:h2});
+  }
+  return Promise.resolve(null);
+}
+
+/* ---------- dom ---------- */
+function $(id){return document.getElementById(id);}
+var MODELS=[];
+try{MODELS=JSON.parse(localStorage.getItem('mi.models')||'[]');}catch(e){}
+function saveModels(){try{localStorage.setItem('mi.models',JSON.stringify(MODELS));}catch(e){}}
+function toast(msg){
+  var el=$('toast'); el.textContent=msg; el.classList.add('on');
+  clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove('on');},2200);
+}
+function scrollBottom(){var m=$('main');m.scrollTop=m.scrollHeight;}
+function push(m){S.msgs.push(m);}
+function dropTyping(){S.msgs=S.msgs.filter(function(m){return m.role!=='typing';});}
+
+function renderChat(){
+  var log=$('chatLog'),h='';
+  if(!S.msgs.length){
+    h+='<div class="welcome">'+t('welcome')+'<div class="chips">'+
+      ['chip1','chip2','chip3','chip4'].map(function(k){return '<button class="chip" data-chip="'+k+'">'+esc(t(k))+'</button>';}).join('')+
+      '</div></div>';
+  }
+  S.msgs.forEach(function(m){
+    if(m.role==='me')h+='<div class="msg me"><div class="bubble">'+esc(m.text)+'</div></div>';
+    else if(m.role==='bot')h+='<div class="msg bot"><div class="bubble">'+esc(m.text)+'</div></div>';
+    else if(m.role==='sys')h+='<div class="msg sys"><div class="bubble">🧠 '+esc(m.text)+'</div></div>';
+    else if(m.role==='card')h+='<div class="msg bot"><div class="bubble" style="max-width:100%;width:100%">'+m.html+'</div></div>';
+    else if(m.role==='typing')h+='<div class="msg bot typing"><div class="bubble"><span class="dots">'+esc(t('thinking'))+'</span></div></div>';
+  });
+  log.innerHTML=h; scrollBottom();
+}
+function renderLearn(){
+  $('learnCount').textContent=fmt(t('learnCount'),S.facts.length+S.rules.length);
+  $('learnHint').textContent=t('learnHint'); $('learnNote').textContent=t('learnNote');
+  $('teachBtn').textContent=t('teach');
+  var rw='';
+  if(S.rules.length){
+    rw+='<div class="sec-title" style="margin-top:0"><h2 style="font-size:14px;color:#ffb020">'+esc(t('rulesTitle'))+'</h2></div>';
+    rw+=S.rules.slice().reverse().map(function(r){
+      return '<div class="rule"><div class="t">📌 '+esc(r.text)+'</div>'+
+        '<div class="m"><span class="kind">'+esc(t('rulesTitle'))+'</span><span dir="ltr">'+esc((r.createdAt||'').slice(0,10))+'</span><span class="sp"></span>'+
+        '<button class="mini" data-rule-del="'+r.id+'">'+esc(t('del'))+'</button></div></div>';
+    }).join('');
+  }
+  $('rulesWrap').innerHTML=rw;
+  if(!S.facts.length&&!S.rules.length){
+    $('factsWrap').innerHTML='<div class="empty">'+esc(t('factsEmpty'))+'</div>'; return;
+  }
+  $('factsWrap').innerHTML=S.facts.slice().reverse().map(function(f){
+    return '<div class="fact" id="fact-'+f.id+'"><div class="t">'+esc(f.text)+'</div>'+
+      '<div class="m"><span class="kind">'+esc(kindLabel(f.kind||'other'))+'</span><span dir="ltr">'+esc((f.createdAt||'').slice(0,10))+'</span><span class="sp"></span>'+
+      '<button class="mini" data-fact-edit="'+f.id+'">'+esc(t('edit'))+'</button>'+
+      '<button class="mini del" data-fact-del="'+f.id+'">'+esc(t('del'))+'</button></div></div>';
+  }).join('');
+}
+function renderTasks(){
+  $('taskWarn').textContent=t('taskWarn');
+  $('tasksTitle').textContent=t('tasksTitle');
+  $('addTaskBtn').textContent=t('addTask');
+  var open=S.tasks.filter(function(x){return !x.done;}).length;
+  $('tasksCount').textContent=fmt(t('tasksCount'),S.tasks.length);
+  if(!S.tasks.length){$('tasksWrap').innerHTML='<div class="empty">'+esc(t('tasksEmpty'))+'</div>';return;}
+  $('tasksWrap').innerHTML=S.tasks.map(function(x){
+    return '<div class="task'+(x.done?' done':'')+'">'+
+      '<button class="box" data-task-done="'+x.id+'">'+(x.done?'✓':'')+'</button>'+
+      '<div class="body"><div class="title">'+esc(x.title)+'</div>'+
+      '<div class="meta">'+(x.time?'<span>⏰ <span dir="ltr">'+esc(x.time)+'</span></span>':'')+'<span>'+esc(repLabel(x.repeat))+'</span>'+
+      '<span dir="ltr">'+esc((x.createdAt||'').slice(0,10))+'</span>'+(x.reminder?'<span>📅</span>':'')+'</div></div>'+
+      '<button class="mini del" data-task-del="'+x.id+'">'+esc(t('del'))+'</button></div>';
+  }).join('');
+}
+function renderSkills(){
+  $('skillHonest').textContent=t('skillHonest');
+  $('customTitle').textContent=t('customTitle'); $('customHint').textContent=t('customHint');
+  $('trigLbl').textContent=t('trigLbl'); $('instrLbl').textContent=t('instrLbl');
+  $('saveSkillBtn').textContent=t('saveSkill');
+  var on=SKILLS.filter(function(s){return S.skills[s.id];}).length;
+  $('skillsCount').textContent=fmt(t('skillsCount'),on);
+  $('skillsWrap').innerHTML=SKILLS.map(function(s){
+    var e=S.skills[s.id];
+    return '<div class="card" style="padding:12px"><div class="row between"><div style="flex:1;min-width:0">'+
+      '<div style="font-weight:700;font-size:14.5px">'+esc(s.id)+'</div>'+
+      '<div class="hint" style="font-size:13px">'+esc(S.lang==='en'?s.en:s.ar)+'</div></div>'+
+      '<button class="mini" data-skill="'+s.id+'" style="'+(e?'color:#22c55e;border-color:#1f4a30':'color:#7d8794')+'">'+
+      (e?'✓ '+esc(t('skillOn')):esc(t('skillOff')))+'</button></div></div>';
+  }).join('');
+  $('customWrap').innerHTML=S.custom.length?S.custom.map(function(c){
+    return '<div class="fact"><div class="t">«'+esc(c.trigger)+'» → '+esc(c.instruction)+'</div>'+
+      '<div class="m"><span>'+esc((c.createdAt||'').slice(0,10))+'</span><span class="sp"></span>'+
+      '<button class="mini del" data-custom-del="'+c.id+'">'+esc(t('del'))+'</button></div></div>';
+  }).join(''):'<div class="hint">'+esc(t('customEmpty'))+'</div>';
+}
+function renderSet(){
+  $('keyTitle').textContent=t('keyTitle'); $('keyHint').textContent=t('keyHint');
+  $('saveKeyBtn').textContent=t('saveKey'); $('clearKeyBtn').textContent=t('clearKey');
+  $('modelLbl').textContent=t('modelLbl'); $('langLbl').textContent=t('langLbl');
+  $('limitsTitle').textContent=t('limitsTitle'); $('limitsBody').textContent=t('limitsBody');
+  $('dataTitle').textContent=t('dataTitle'); $('dataBody').textContent=t('dataBody');
+  $('exportBtn').textContent=t('export'); $('importBtn').textContent=t('import'); $('wipeBtn').textContent=t('wipe');
+  $('foot').innerHTML=t('foot');
+  $('keyInput').value=S.key; $('langSel').value=S.lang;
+  var sel=$('modelSel');
+  if(!MODELS.length)MODELS=S.model?[S.model]:[];
+  sel.innerHTML=MODELS.length?MODELS.map(function(m){return '<option value="'+esc(m)+'"'+(m===S.model?' selected':'')+'>'+esc(m)+'</option>';}).join(''):'<option value="">—</option>';
+}
+function applyLang(){
+  document.documentElement.lang=S.lang;
+  document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  $('langBtn').textContent=S.lang==='ar'?'EN':'ع';
+  $('subtitle').textContent=t('subtitle');
+  $('tabChat').textContent=t('tabChat');$('tabLearn').textContent=t('tabLearn');
+  $('tabTasks').textContent=t('tabTasks');$('tabSkills').textContent=t('tabSkills');$('tabSet').textContent=t('tabSet');
+  $('input').placeholder=t('placeholder');
+  document.querySelector('#screenLearn h2').textContent=S.lang==='en'?'What I learned about you':'شنو تعلمت عليك';
+  document.querySelector('#screenSkills h2').textContent=t('skillsTitle');
+  $('rmTitle').textContent=t('rmTitle');$('rmHint').textContent=t('rmHint');
+  $('ruleSave').textContent=t('saveBtn');$('ruleCancel').textContent=t('cancel');
+  $('obLead').textContent=t('obLead');$('obTitle').textContent=t('obTitle');
+  $('obSteps').innerHTML=t('obSteps');$('obBtn').textContent=t('obBtn');$('obNote').textContent=t('obNote');
+  renderChat();renderLearn();renderTasks();renderSkills();renderSet();
+}
+function go(tab){
+  ['chat','learn','tasks','skills','set'].forEach(function(k){
+    $('screen'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('on',k===tab);
+  });
+  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab);});
+  $('composer').style.display=tab==='chat'?'flex':'none';
+  $('main').scrollTop=0;
+}
+
+/* ---------- send ---------- */
+var busy=false;
+function autoGrow(){var i=$('input');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,120)+'px';}
+function finish(raw){
+  var data={};
+  try{data=parseJson(raw);}catch(e){
+    var mr=raw&&raw.match(/"reply"\s*:\s*"([\s\S]*?)"\s*[,}]/);
+    data=mr?{reply:mr[1].replace(/\\n/g,'\n').replace(/\\"/g,'"')}:{reply:raw};
+  }
+  dropTyping();
+  var reply=String(data.reply||'').trim()||'…';
+  var saved=applyLearning(data);
+  push({role:'bot',text:reply,plain:reply});
+  var ll=String(data.learned_line||'').trim();
+  if(saved.length)push({role:'sys',text:ll||(t('learned')+' '+saved.join(' · '))});
+  var sk=data.skill, p=Promise.resolve();
+  if(sk&&sk.name&&sk.name!=='none'){
+    if(!S.skills[sk.name])push({role:'sys',text:t('skillOffMsg')});
+    else p=execSkill(sk).then(function(card){if(card)push({role:'card',html:card.html,plain:card.plain});});
+  }
+  return p.then(function(){renderChat();renderLearn();renderTasks();save();});
+}
+function send(){
+  if(busy)return;
+  var txt=$('input').value.trim(); if(!txt)return;
+  if(!S.key){toast(t('needKey'));go('set');return;}
+  busy=true; $('sendBtn').disabled=true; $('input').value=''; autoGrow();
+  push({role:'me',text:txt}); push({role:'typing'}); renderChat();
+  var sys=buildSys(txt), contents=contentsFromHistory();
+  callModel(sys,contents,true)
+    .catch(function(err){
+      if(err.status===400&&/schema|response|json|invalid/i.test(err.raw||''))return callModel(sys,contents,false).then(function(raw){return finish(raw);});
+      throw err;
+    })
+    .then(function(r){return r&&r.then?r:finish(r);})
+    .catch(function(err){dropTyping();push({role:'bot',text:String(err&&err.message||err)});renderChat();})
+    .then(function(){busy=false;$('sendBtn').disabled=false;save();});
+}
+function useKey(k){
+  k=String(k||'').trim();
+  if(!k)return Promise.reject(new Error(t('keyBad')));
+  return listModels(k).then(function(names){
+    MODELS=names.slice(); saveModels();
+    if(!S.model||MODELS.indexOf(S.model)<0)S.model=pickModel(MODELS);
+    if(!S.model)throw new Error(t('keyBad'));
+    saveKey(k); save(); renderSet();
+    return S.model;
+  });
+}
+
+/* ---------- events ---------- */
+function bind(){
+  $('sendBtn').addEventListener('click',send);
+  $('input').addEventListener('input',autoGrow);
+  $('input').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+  });
+  $('chatLog').addEventListener('click',function(e){
+    var b=e.target.closest('[data-chip]'); if(!b)return;
+    $('input').value=b.textContent; send();
+  });
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.addEventListener('click',function(){go(b.dataset.tab);});
+  });
+  $('langBtn').addEventListener('click',function(){
+    S.lang=S.lang==='ar'?'en':'ar'; save(); applyLang();
+  });
+  $('teachBtn').addEventListener('click',function(){
+    $('ruleInput').value=''; $('ruleModal').classList.add('on'); $('ruleInput').focus();
+  });
+  $('ruleCancel').addEventListener('click',function(){$('ruleModal').classList.remove('on');});
+  $('ruleSave').addEventListener('click',function(){
+    var v=$('ruleInput').value.trim(); if(v.length<3)return;
+    if(addRule(v)){toast(t('toastSaved'));}
+    $('ruleModal').classList.remove('on'); renderLearn(); save();
+  });
+  $('rulesWrap').addEventListener('click',function(e){
+    var b=e.target.closest('[data-rule-del]'); if(!b)return;
+    S.rules=S.rules.filter(function(r){return r.id!==b.dataset.ruleDel;});
+    renderLearn(); save();
+  });
+  $('factsWrap').addEventListener('click',function(e){
+    var del=e.target.closest('[data-fact-del]'), ed=e.target.closest('[data-fact-edit]'), sv=e.target.closest('[data-fact-save]');
+    if(del){S.facts=S.facts.filter(function(f){return f.id!==del.dataset.factDel;});renderLearn();save();return;}
+    if(ed){
+      var f=S.facts.filter(function(x){return x.id===ed.dataset.factEdit;})[0]; if(!f)return;
+      $('fact-'+f.id).innerHTML='<textarea id="ed-'+f.id+'">'+esc(f.text)+'</textarea>'+
+        '<div class="m"><span class="sp"></span><button class="mini" data-fact-save="'+f.id+'">'+esc(t('saveBtn'))+'</button></div>';
+      return;
+    }
+    if(sv){
+      var id=sv.dataset.factSave, ta=$('ed-'+id), f2=S.facts.filter(function(x){return x.id===id;})[0];
+      if(f2&&ta&&ta.value.trim().length>2){f2.text=ta.value.trim();f2.editedAt=now();}
+      renderLearn(); save();
+    }
+  });
+  $('tasksWrap').addEventListener('click',function(e){
+    var d=e.target.closest('[data-task-done]'), del=e.target.closest('[data-task-del]');
+    if(d){
+      S.tasks.forEach(function(x){if(x.id===d.dataset.taskDone){x.done=!x.done;x.doneAt=x.done?now():null;}});
+      renderTasks(); save(); return;
+    }
+    if(del){S.tasks=S.tasks.filter(function(x){return x.id!==del.dataset.taskDel;});renderTasks();save();}
+  });
+  $('addTaskBtn').addEventListener('click',function(){
+    var title=window.prompt(t('addTaskPrompt')); if(!title)return;
+    var time=window.prompt(t('addTimePrompt'))||'';
+    addTask(title,time.trim(),'none',false); renderTasks(); save();
+  });
+  $('skillsWrap').addEventListener('click',function(e){
+    var b=e.target.closest('[data-skill]'); if(!b)return;
+    S.skills[b.dataset.skill]=!S.skills[b.dataset.skill]; renderSkills(); save();
+  });
+  $('customWrap').addEventListener('click',function(e){
+    var b=e.target.closest('[data-custom-del]'); if(!b)return;
+    S.custom=S.custom.filter(function(c){return c.id!==b.dataset.customDel;});renderSkills();save();
+  });
+  $('saveSkillBtn').addEventListener('click',function(){
+    var trig=$('newTrigger').value.trim(), ins=$('newInstr').value.trim();
+    if(trig.length<2||ins.length<3){toast(t('customHint'));return;}
+    S.custom.push({id:uid(),trigger:trig,instruction:ins,createdAt:now()});
+    $('newTrigger').value='';$('newInstr').value='';
+    toast(t('toastSkill'));renderSkills();save();
+  });
+  $('saveKeyBtn').addEventListener('click',function(){
+    var k=$('keyInput').value.trim(); $('keyErr').textContent='';
+    useKey(k).then(function(m){toast(t('keyOk')+' '+m);}).catch(function(err){$('keyErr').textContent=String(err.message||err);});
+  });
+  $('clearKeyBtn').addEventListener('click',function(){
+    if(!window.confirm('?'))return;
+    saveKey(''); $('keyInput').value=''; toast(t('clearKey'));
+  });
+  $('modelSel').addEventListener('change',function(){S.model=this.value;save();});
+  $('langSel').addEventListener('change',function(){S.lang=this.value;save();applyLang();});
+  $('exportBtn').addEventListener('click',function(){
+    var o={facts:S.facts,rules:S.rules,tasks:S.tasks,notes:S.notes,custom:S.custom,skills:S.skills,msgs:S.msgs,lang:S.lang,model:S.model,exportedAt:now()};
+    var blob=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mini-instinct-backup.json';
+    document.body.appendChild(a);a.click();a.remove();
+  });
+  $('importBtn').addEventListener('click',function(){$('importFile').click();});
+  $('importFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var o=JSON.parse(rd.result);
+        ['facts','rules','tasks','notes','custom','msgs'].forEach(function(k){if(Array.isArray(o[k]))S[k]=o[k];});
+        if(o.skills)for(var k in S.skills)if(o.skills[k]!==undefined)S.skills[k]=o.skills[k];
+        save();applyLang();toast(t('toastSaved'));
+      }catch(e){toast('JSON?');}
+    };
+    rd.readAsText(f);
+  });
+  $('wipeBtn').addEventListener('click',function(){
+    if(!window.confirm('?'))return;
+    try{localStorage.removeItem(K_STATE);localStorage.removeItem(K_KEY);localStorage.removeItem('mi.models');}catch(e){}
+    location.reload();
+  });
+  $('obBtn').addEventListener('click',function(){
+    var k=$('obKey').value.trim(); $('obErr').textContent='';
+    $('obBtn').disabled=true;
+    useKey(k).then(function(m){
+      $('onboard').classList.remove('on'); applyLang(); go('chat');
+      toast(t('keyOk')+' '+m); $('obBtn').disabled=false;
+    }).catch(function(err){
+      $('obErr').textContent=String(err.message||err); $('obBtn').disabled=false;
+    });
+  });
+}
+
+/* ---------- init ---------- */
+load(); bind(); applyLang(); go('chat');
+if(!S.key){$('onboard').classList.add('on');}
+else if(!S.model){S.model=pickModel(MODELS.length?MODELS:['gemini-3.8-flash']);save();renderSet();}
+if(!LS_OK){toast('⚠️ storage blocked');}
+if(S.key){
+  listModels(S.key).then(function(n){
+    MODELS=n; saveModels();
+    if(MODELS.indexOf(S.model)<0){S.model=pickModel(MODELS);save();}
+    renderSet();
+  }).catch(function(){});
+}
+window.__MI={get state(){return S;},send:send,finish:finish,execSkill:execSkill,applyLearning:applyLearning,
+  addTask:addTask,addRule:addRule,addFact:addFact,render:function(){applyLang();},go:go,
+  buildSys:buildSys,useKey:useKey,parseJson:parseJson,save:save};
+})();
+</script>
+</body>
+</html>
